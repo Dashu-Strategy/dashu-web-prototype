@@ -1399,6 +1399,13 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         }).slice().sort((a, b) => a.symbol.localeCompare(b.symbol));
       }
 
+      function formatAdviceUnitPrice(amountStr, qty) {
+        const num = Number(String(amountStr || "").replace(/[^0-9.-]/g, ""));
+        const q = Number(String(qty || "").replace(/,/g, ""));
+        if (!Number.isFinite(num) || !Number.isFinite(q) || q <= 0) return "—";
+        return "¥" + (num / q).toFixed(2);
+      }
+
       function renderAdviceList() {
         syncAssocDateStepper();
         const filtered = getFilteredAdvices();
@@ -1519,13 +1526,6 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
             alertBox.hidden = true;
             alertBox.innerHTML = "";
           }
-        }
-
-        function formatAdviceUnitPrice(amountStr, qty) {
-          const num = Number(String(amountStr || "").replace(/[^0-9.-]/g, ""));
-          const q = Number(qty);
-          if (!Number.isFinite(num) || !Number.isFinite(q) || q <= 0) return "—";
-          return "¥" + (num / q).toFixed(2);
         }
 
         document.getElementById("current-advice-title").textContent = `${adv.symbol} · ${adv.name} (${adv.direction === "BUY" ? "买入建议" : "卖出建议"})`;
