@@ -6,6 +6,8 @@
   <title>账单与成交关联 · 大数投资</title>
   <link rel="stylesheet" href="assets/prototype.css">
   <style>
+    .split-workbench { grid-template-columns: minmax(320px, 37%) minmax(0, 1fr); }
+    @media (max-width: 860px) { .split-workbench { grid-template-columns: 1fr; } }
     .assoc-date-picker-wrap { position: relative; display: inline-flex; align-items: center; }
     #assoc-date-picker-btn { min-width: 126px; justify-content: space-between; gap: 6px; font-variant-numeric: tabular-nums; }
     .assoc-date-popover {
