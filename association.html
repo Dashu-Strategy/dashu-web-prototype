@@ -568,6 +568,22 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
       </form>
     </dialog>
 
+    <!-- 重复录入确认模态窗 -->
+    <dialog class="modal-sheet" id="duplicate-fill-confirm-dialog" aria-labelledby="dup-fill-modal-title">
+      <div class="modal-head">
+        <div>
+          <h3 id="dup-fill-modal-title" style="margin:0;">重复成交确认</h3>
+          <p class="modal-sub" style="margin:4px 0 0;">检测到已有相同成交日期、数量与均价的记录</p>
+        </div>
+        <button type="button" class="button button-secondary button-sm" id="close-dup-fill-dialog-btn">关闭</button>
+      </div>
+      <div id="dup-fill-modal-body" style="font-size:13px;line-height:1.6;margin:12px 0;"></div>
+      <div class="modal-actions" style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+        <button type="button" class="button button-secondary" id="cancel-dup-fill-btn">取消</button>
+        <button type="button" class="button button-primary" id="confirm-dup-fill-btn">确认重复入账</button>
+      </div>
+    </dialog>
+
     <footer class="prototype-footer">
       <span>大数投资 静态交互原型 · 纯合成演示数据</span>
       <div>
@@ -1910,25 +1926,11 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         renderAdvManualRows();
       });
 
-      function commitAdvManual() {
-        const adv = getActiveAdvice();
-        if (!adv) return;
-        const valid = advManualRows.filter(r => r.date && (parseInt(r.qty, 10) || 0) > 0 && (parseFloat(r.price) || 0) > 0);
-        if (!valid.length) return;
-        const hasDuplicate = valid.some((r) => {
-          const qtyNum = parseInt(r.qty, 10);
-          const priceStr = Number(r.price).toFixed(2);
-          return candidateFills.some(
-            (f) => f.symbol === adv.symbol
-              && f.direction === adv.direction
-              && f.date === r.date
-              && Number(f.qty) === qtyNum
-              && Number(f.price).toFixed(2) === priceStr
-          );
-        });
-        if (hasDuplicate && !window.confirm("检测到已有相同日期、数量与均价的成交记录，确认仍要重复入账吗？")) {
-          return;
-        }
+      const dupFillDialog = document.getElementById("duplicate-fill-confirm-dialog");
+      const dupFillBody = document.getElementById("dup-fill-modal-body");
+      let pendingManualCommit = null;
+
+      function executeAdvManualCommit(adv, valid) {
         valid.forEach((r, i) => {
           const fillId = `MANUAL-${r.date.replace(/-/g, "")}-${String(Date.now()).slice(-3)}${i}`;
           const cashStr = computeAdvManualCash(r, adv.direction) || "0.00";
@@ -1948,6 +1950,49 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         writeState(state);
         renderAdviceDetail();
         document.getElementById("assoc-feedback").textContent = `✓ 已入账 ${valid.length} 笔成交`;
+      }
+
+      document.getElementById("close-dup-fill-dialog-btn")?.addEventListener("click", () => {
+        pendingManualCommit = null;
+        dupFillDialog?.close();
+      });
+      document.getElementById("cancel-dup-fill-btn")?.addEventListener("click", () => {
+        pendingManualCommit = null;
+        dupFillDialog?.close();
+      });
+      document.getElementById("confirm-dup-fill-btn")?.addEventListener("click", () => {
+        const pending = pendingManualCommit;
+        pendingManualCommit = null;
+        dupFillDialog?.close();
+        if (pending) executeAdvManualCommit(pending.adv, pending.valid);
+      });
+
+      function commitAdvManual() {
+        const adv = getActiveAdvice();
+        if (!adv) return;
+        const valid = advManualRows.filter(r => r.date && (parseInt(r.qty, 10) || 0) > 0 && (parseFloat(r.price) || 0) > 0);
+        if (!valid.length) return;
+        const duplicates = valid.filter((r) => {
+          const qtyNum = parseInt(r.qty, 10);
+          const priceStr = Number(r.price).toFixed(2);
+          return candidateFills.some(
+            (f) => f.symbol === adv.symbol
+              && f.direction === adv.direction
+              && f.date === r.date
+              && Number(f.qty) === qtyNum
+              && Number(f.price).toFixed(2) === priceStr
+          );
+        });
+        if (duplicates.length > 0 && dupFillDialog) {
+          const sample = duplicates[0];
+          if (dupFillBody) {
+            dupFillBody.textContent = `已有 ${adv.symbol} ${adv.name}（${sample.date} · ${sample.qty} 股 · ¥${Number(sample.price).toFixed(2)}）的成交记录，确认仍要重复入账吗？`;
+          }
+          pendingManualCommit = { adv, valid };
+          dupFillDialog.showModal();
+          return;
+        }
+        executeAdvManualCommit(adv, valid);
       }
 
       btnCommitAdvManual?.addEventListener("click", () => commitAdvManual());
