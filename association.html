@@ -1603,6 +1603,20 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
             `;
           }).join("");
         }
+        container.onchange = () => syncSaveAssocButtons();
+        syncSaveAssocButtons();
+      }
+
+      function syncSaveAssocButtons() {
+        const checkedCount = document.querySelectorAll("#candidate-fills-container input[type=checkbox]:checked").length;
+        const saveBtn = document.getElementById("save-assoc-btn");
+        const saveNextBtn = document.getElementById("save-and-next-btn");
+        const unlinkBtn = document.getElementById("unlink-all-btn");
+        const adv = getActiveAdvice();
+        const linkedCount = adv ? (currentInstance.associations?.[adv.id] || []).length : 0;
+        if (saveBtn) saveBtn.disabled = checkedCount === 0;
+        if (saveNextBtn) saveNextBtn.disabled = checkedCount === 0;
+        if (unlinkBtn) unlinkBtn.disabled = linkedCount === 0;
       }
 
       statusFilterEl.addEventListener("change", renderAdviceList);
@@ -1626,7 +1640,7 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
       });
 
       document.getElementById("save-and-next-btn").addEventListener("click", () => {
-        saveAssociation();
+        if (!saveAssociation()) return;
         const filtered = getFilteredAdvices();
         const idx = filtered.findIndex(a => a.id === selectedAdviceId);
         if (idx !== -1 && idx < filtered.length - 1) {
@@ -1640,16 +1654,26 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         currentInstance.associations[selectedAdviceId] = [];
         writeState(state);
         renderAdviceList();
-        document.getElementById("assoc-feedback").textContent = "已解除本建议的全部关联。";
+        const fb = document.getElementById("assoc-feedback");
+        fb.style.color = "var(--green)";
+        fb.textContent = "已解除本建议的全部关联。";
       });
 
       function saveAssociation() {
         const checked = Array.from(document.querySelectorAll("#candidate-fills-container input[type=checkbox]:checked")).map(i => i.value);
+        const fb = document.getElementById("assoc-feedback");
+        if (checked.length === 0) {
+          fb.style.color = "var(--red)";
+          fb.textContent = "请至少勾选一笔成交后再保存关联。";
+          return false;
+        }
         if (!currentInstance.associations) currentInstance.associations = {};
         currentInstance.associations[selectedAdviceId] = checked;
         writeState(state);
         renderAdviceList();
-        document.getElementById("assoc-feedback").textContent = `已成功保存 ${checked.length} 笔成交关联！`;
+        fb.style.color = "var(--green)";
+        fb.textContent = `已成功保存 ${checked.length} 笔成交关联！`;
+        return true;
       }
 
       // 区块 2：针对当前选中建议的就地手动补录并一步自动关联
