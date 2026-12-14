@@ -455,6 +455,7 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
                   <button type="button" class="button button-sm button-secondary" id="btn-close-advice-manual-panel">收起</button>
                 </div>
               </div>
+              <div id="advice-manual-sealed-hint" style="font-size:11.5px;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:6px 10px;margin-bottom:8px;" hidden></div>
               <div class="manual-entry-table-wrap">
                 <table class="manual-entry-table" style="min-width:520px;background:#fff;">
                   <thead>
@@ -1739,6 +1740,28 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
 
       let demoIntakeMode = "STATEMENT";
 
+      function nextWeekdayAfter(isoDate) {
+        if (!isoDate || !/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return "2026-12-01";
+        const d = new Date(`${isoDate}T00:00:00Z`);
+        d.setUTCDate(d.getUTCDate() + 1);
+        while (d.getUTCDay() === 0 || d.getUTCDay() === 6) {
+          d.setUTCDate(d.getUTCDate() + 1);
+        }
+        return d.toISOString().slice(0, 10);
+      }
+
+      function syncAdvManualSealedHint() {
+        const hintEl = document.getElementById("advice-manual-sealed-hint");
+        if (!hintEl) return;
+        const sealedAsOf = currentInstance?.sealedAsOf || currentInstance?.asOf || "2026-11-28";
+        if (sealedAsOf) {
+          hintEl.textContent = `当前账期日 ${sealedAsOf} 已由券商对账单封账，手工补录成交日期须晚于 ${sealedAsOf}（默认已预填下一交易日）。`;
+          hintEl.hidden = false;
+        } else {
+          hintEl.hidden = true;
+        }
+      }
+
       function prefillAdvManualRows(adv) {
         if (!adv) return;
         const estNum = parseFloat(String(adv.amount || "").replace(/[^0-9.]/g, "")) || 0;
@@ -1747,15 +1770,17 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         const comm = Math.max(5, estNum * 0.0003);
         const stamp = adv.direction === "SELL" ? estNum * 0.0005 : 0;
         const estFee = estNum > 0 ? (comm + stamp).toFixed(2) : "5.00";
+        const defaultExecDate = nextWeekdayAfter(adv.scanDate || "2026-11-28");
         advManualRows = [{
           id: "am-" + Date.now(),
-          date: adv.scanDate || "2026-11-28",
+          date: defaultExecDate,
           qty: String(qNum || adv.qty || ""),
           price: estPrice,
           fee: estFee,
           cashChange: "",
           manualCashOverride: false
         }];
+        syncAdvManualSealedHint();
         renderAdvManualRows();
       }
 
@@ -1777,7 +1802,7 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         const adv = getActiveAdvice();
         advManualRows.push({
           id: "am-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
-          date: adv?.scanDate || "2026-11-28",
+          date: nextWeekdayAfter(adv?.scanDate || "2026-11-28"),
           qty: "",
           price: "",
           fee: "5.00",

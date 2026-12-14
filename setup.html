@@ -211,6 +211,11 @@
           </div>
         </div>
 
+        <div id="clone-source-asof-hint" class="callout" style="margin-top:12px;" hidden>
+          <span class="callout-icon">i</span>
+          <div id="clone-source-asof-hint-text"></div>
+        </div>
+
         <div id="clone-manual-to-stmt-warn" class="callout callout-warn" style="margin-top:12px;" hidden>
           <span class="callout-icon">!</span>
           <div>
@@ -644,11 +649,25 @@
       }).join("");
 
       const cloneWarnBox = document.getElementById("clone-manual-to-stmt-warn");
+      const cloneAsofHintBox = document.getElementById("clone-source-asof-hint");
+      const cloneAsofHintText = document.getElementById("clone-source-asof-hint-text");
       function syncCloneIntakeWarning() {
         const src = activeInstances.find(i => i.id === accSelect.value);
         const targetMode = document.querySelector("input[name=clone-intake-mode]:checked")?.value || "STATEMENT";
         if (cloneWarnBox) {
           cloneWarnBox.hidden = !(src && src.intakeMode === "MANUAL" && targetMode === "STATEMENT");
+        }
+        if (cloneAsofHintBox && cloneAsofHintText) {
+          if (src) {
+            const asOf = src.asOf || src.latestAsOf || "2026-11-28";
+            const isSealed = src.intakeMode !== "MANUAL";
+            cloneAsofHintText.innerHTML = isSealed
+              ? `<strong>继承起点账期日：${asOf}（已由券商对账单封账）</strong>。${targetMode === "MANUAL" ? `新实例将从 ${asOf} 收盘后起步，手工补录成交须从下一交易日起记账，不可再向 ${asOf} 及更早日期倒插。` : `新实例将继承截至 ${asOf} 的持仓与对账单基线。`}`
+              : `<strong>继承起点账期日：${asOf}（纯手工记账未封账）</strong>。新实例将完整继承该日持仓与台账基线。`;
+            cloneAsofHintBox.hidden = false;
+          } else {
+            cloneAsofHintBox.hidden = true;
+          }
         }
       }
       accSelect.addEventListener("change", () => {
@@ -771,7 +790,8 @@
           const banner = document.getElementById("clone-source-banner");
           const bannerText = document.getElementById("clone-source-banner-text");
           if (banner && bannerText) {
-            bannerText.innerHTML = `<strong>正在基于实例「${srcInst.name}」克隆派生新实例</strong>：已自动预填原策略（<code>${srcInst.strategy}</code>）、微调参数与计划预算，可按需修改任意项；第 3 步可切换录入方式或勾选自动归档原实例。`;
+            const asOf = srcInst.asOf || srcInst.latestAsOf || "2026-11-28";
+            bannerText.innerHTML = `<strong>正在基于实例「${srcInst.name}」克隆派生新实例</strong>：继承账期日 <code>${asOf}</code> 的持仓与资金快照，并已自动预填原策略（<code>${srcInst.strategy}</code>）、微调参数与计划预算，可按需修改任意项；第 3 步可切换录入方式或勾选自动归档原实例。`;
             banner.hidden = false;
           }
           updateStrategyCardSelection(srcInst.strategy);
