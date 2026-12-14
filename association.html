@@ -437,10 +437,10 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
 
           <div id="advice-superseded-alert" style="margin-bottom:12px;" hidden></div>
 
-          <!-- 手工记账模式：手工录入实际成交（仅入账，位于关联表单之外，始终展示） -->
+          <!-- 手工记账模式：手工录入实际成交（位于关联表单之外，始终展示） -->
           <div id="advice-manual-entry-panel" hidden style="margin-bottom:16px;padding:12px;border:1px solid var(--line);border-radius:8px;background:#f8fafc;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-              <span style="font-size:12px;font-weight:600;" id="advice-manual-target-label">手工录入实际成交（仅入账，不自动关联）</span>
+              <span style="font-size:12px;font-weight:600;" id="advice-manual-target-label">手工录入实际成交</span>
               <div style="display:flex;gap:6px;">
                 <button type="button" class="button button-sm button-secondary" id="btn-add-advice-manual-row">＋ 拆单加一行</button>
               </div>
@@ -464,17 +464,17 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;">
               <span id="advice-manual-summary" style="font-size:11.5px;color:var(--muted);"></span>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button type="button" class="button button-sm button-primary" id="btn-commit-advice-manual">确认入账（加入下方待关联清单）</button>
+                <button type="button" class="button button-sm button-primary" id="btn-commit-advice-manual">确认入账</button>
               </div>
             </div>
           </div>
 
-          <!-- 区块 B（独立表单）：勾选已有成交记录并保存关联 -->
+          <!-- 独立关联表单：勾选已有成交记录并保存关联 -->
           <form id="association-form" novalidate>
             <div id="fills-section-header" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
               <div>
                 <strong id="fills-section-title" style="font-size:12px;">可关联的券商成交记录（同股票、同方向）</strong>
-                <small id="fills-section-hint" style="color:var(--muted);margin-left:6px;">一条建议可关联多笔成交</small>
+                <small id="fills-section-hint" style="color:var(--muted);margin-left:6px;">可多选</small>
               </div>
             </div>
 
@@ -1554,7 +1554,7 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
           prefillAdvManualRows(adv);
           if (advManualPanel) advManualPanel.hidden = false;
           if (fillsHeader) fillsHeader.hidden = false;
-          if (fillsTitle) fillsTitle.textContent = "待关联与已关联成交清单（同股票、同方向）";
+          if (fillsTitle) fillsTitle.textContent = "待关联与已关联成交";
           if (stmtActions) stmtActions.hidden = false;
         } else {
           if (advManualPanel) advManualPanel.hidden = true;
@@ -1565,7 +1565,7 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
 
         if (candidates.length === 0) {
           container.innerHTML = isManual
-            ? `<div style="padding:14px;background:var(--paper);border:1px dashed var(--line);border-radius:8px;font-size:12px;color:var(--muted);text-align:center;">暂无同股票、同方向的已入账成交，请先在上方录入实际成交并确认入账。</div>`
+            ? `<div style="padding:14px;background:var(--paper);border:1px dashed var(--line);border-radius:8px;font-size:12px;color:var(--muted);text-align:center;">暂无已入账成交</div>`
             : `
             <div class="callout callout-warn">
               <span class="callout-icon">!</span>
@@ -1685,9 +1685,9 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         const totalQty = valid.reduce((acc, r) => acc + (parseInt(r.qty, 10) || 0), 0);
         if (advManualSummary) {
           if (valid.length > 0) {
-            const base = `确认后将入账 ${valid.length} 笔（合计 ${totalQty} 股），并加入下方「待关联成交清单」`;
+            const base = `共 ${valid.length} 笔，合计 ${totalQty} 股`;
             advManualSummary.innerHTML = oddCount > 0
-              ? `${base} <span class="manual-warn-hint">· ⚠ 含非100股整数倍（零股），确认无误仍可提交</span>`
+              ? `${base} <span class="manual-warn-hint">· ⚠ 含零股，确认无误可提交</span>`
               : base;
           } else {
             advManualSummary.textContent = "请填写实际成交股数与均价";
@@ -1701,7 +1701,7 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         if (!adv || !advManualTbody) return;
         const targetLabel = document.getElementById("advice-manual-target-label");
         if (targetLabel) {
-          targetLabel.textContent = `手工录入实际成交（仅入账，不自动关联）· ${adv.symbol} ${adv.name}（${adv.direction === "BUY" ? "买入" : "卖出"} · 建议 ${adv.qty} 股）`;
+          targetLabel.textContent = "手工录入实际成交";
         }
         advManualTbody.innerHTML = advManualRows.map((row, idx) => {
           const cashVal = computeAdvManualCash(row, adv.direction);
@@ -1737,7 +1737,7 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         if (!hintEl) return;
         const sealedAsOf = currentInstance?.sealedAsOf || currentInstance?.asOf || "2026-11-28";
         if (sealedAsOf) {
-          hintEl.textContent = `当前账期日 ${sealedAsOf} 已由券商对账单封账，手工补录成交日期须晚于 ${sealedAsOf}（默认已预填下一交易日）。`;
+          hintEl.textContent = `账期日 ${sealedAsOf} 已封账，仅可补录该日之后的成交`;
           hintEl.hidden = false;
         } else {
           hintEl.hidden = true;
@@ -1857,7 +1857,7 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         const pageMeta = document.getElementById("assoc-page-meta");
         if (pageMeta) {
           pageMeta.textContent = isManual
-            ? "晨星实盘 (rc-v2) · 记录实际成交并与策略建议一一对应，支持自主交易与分红送股补录"
+            ? "晨星实盘 (rc-v2) · 操作步骤：先手工录入实际成交并确认入账，再于下方勾选成交并保存关联；自主交易与分红送股可在底部补录。"
             : "晨星实盘 (rc-v2) · 上传券商交割单或标准 CSV，将实际成交与策略建议一一对应";
         }
         const listHeading = document.getElementById("assoc-list-heading");
@@ -1891,6 +1891,20 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         if (!adv) return;
         const valid = advManualRows.filter(r => r.date && (parseInt(r.qty, 10) || 0) > 0 && (parseFloat(r.price) || 0) > 0);
         if (!valid.length) return;
+        const hasDuplicate = valid.some((r) => {
+          const qtyNum = parseInt(r.qty, 10);
+          const priceStr = Number(r.price).toFixed(2);
+          return candidateFills.some(
+            (f) => f.symbol === adv.symbol
+              && f.direction === adv.direction
+              && f.date === r.date
+              && Number(f.qty) === qtyNum
+              && Number(f.price).toFixed(2) === priceStr
+          );
+        });
+        if (hasDuplicate && !window.confirm("检测到已有相同日期、数量与均价的成交记录，确认仍要重复入账吗？")) {
+          return;
+        }
         valid.forEach((r, i) => {
           const fillId = `MANUAL-${r.date.replace(/-/g, "")}-${String(Date.now()).slice(-3)}${i}`;
           const cashStr = computeAdvManualCash(r, adv.direction) || "0.00";
@@ -1909,7 +1923,7 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         currentInstance.candidateFills = candidateFills;
         writeState(state);
         renderAdviceDetail();
-        document.getElementById("assoc-feedback").textContent = `✓ 已入账 ${valid.length} 笔成交并加入下方「待关联成交清单」，请勾选后点击「保存关联」。`;
+        document.getElementById("assoc-feedback").textContent = `✓ 已入账 ${valid.length} 笔成交`;
       }
 
       btnCommitAdvManual?.addEventListener("click", () => commitAdvManual());
