@@ -143,7 +143,7 @@
   <main class="page-shell">
     <div class="page-heading">
       <div>
-        <h1 id="assoc-page-title">账单同步与成交关联工作台 <span class="badge badge-ready" id="assoc-intake-mode-badge" style="vertical-align:middle;margin-left:6px;">流水导入模式</span></h1>
+        <h1 id="assoc-page-title"><span id="assoc-page-title-text">账单同步与成交关联工作台</span> <span class="badge badge-ready" id="assoc-intake-mode-badge" style="vertical-align:middle;margin-left:6px;">流水导入模式</span></h1>
         <p class="lede" id="assoc-page-meta">晨星实盘 (rc-v2) · 上传券商交割单，将实际成交与策略建议一一对应</p>
       </div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
@@ -385,7 +385,7 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         <!-- 左栏：建议列表 -->
         <div class="split-list">
           <div style="padding:12px 14px;background:#f5f8f6;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;">
-            <strong>2. 选择交易建议（按扫描日分组）</strong>
+            <strong id="assoc-list-heading">2. 选择交易建议（按扫描日分组）</strong>
             <span style="font-size:11px;color:var(--muted);" id="advice-filter-summary">共 3 笔待关联</span>
           </div>
           <div class="assoc-filter-bar" style="flex-wrap:wrap;">
@@ -438,18 +438,18 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
           <div id="advice-superseded-alert" style="margin-bottom:12px;" hidden></div>
 
           <form id="association-form">
-            <div style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div id="fills-section-header" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
               <div>
-                <strong style="font-size:12px;">可关联的券商成交记录（同股票、同方向）</strong>
-                <small style="color:var(--muted);margin-left:6px;">一条建议可关联多笔成交</small>
+                <strong id="fills-section-title" style="font-size:12px;">可关联的券商成交记录（同股票、同方向）</strong>
+                <small id="fills-section-hint" style="color:var(--muted);margin-left:6px;">一条建议可关联多笔成交</small>
               </div>
-              <button type="button" class="button button-sm button-secondary" id="btn-toggle-advice-manual-entry">＋ 未导交割单？手动补录并关联</button>
+              <button type="button" class="button button-sm button-secondary" id="btn-toggle-advice-manual-entry">＋ 补充拆单录入</button>
             </div>
 
             <!-- 针对当前建议的就地手动补录并自动关联面板 -->
             <div id="advice-manual-entry-panel" hidden style="margin-bottom:14px;padding:12px;border:1px solid var(--line);border-radius:8px;background:#f8fafc;">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-                <span style="font-size:12px;font-weight:600;" id="advice-manual-target-label">手动补录该建议的实际成交（保存后一步入账并自动关联）</span>
+                <span style="font-size:12px;font-weight:600;" id="advice-manual-target-label">记录该建议的实际成交（保存后一步入账并自动关联）</span>
                 <div style="display:flex;gap:6px;">
                   <button type="button" class="button button-sm button-secondary" id="btn-add-advice-manual-row">＋ 拆单加一行</button>
                   <button type="button" class="button button-sm button-secondary" id="btn-close-advice-manual-panel">收起</button>
@@ -472,7 +472,10 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
               </div>
               <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;">
                 <span id="advice-manual-summary" style="font-size:11.5px;color:var(--muted);"></span>
-                <button type="button" class="button button-sm button-primary" id="btn-commit-advice-manual">入账并自动关联本建议</button>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="button button-sm button-primary" id="btn-commit-advice-manual">入账并关联</button>
+                  <button type="button" class="button button-sm button-secondary" id="btn-commit-advice-manual-next">入账并处理下一条</button>
+                </div>
               </div>
             </div>
 
@@ -480,7 +483,7 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
               <!-- 动态候选复选框 -->
             </div>
 
-            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <div id="assoc-statement-actions" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
               <button type="submit" class="button button-primary" id="save-assoc-btn">保存关联</button>
               <button type="button" class="button button-secondary" id="save-and-next-btn">保存并处理下一条</button>
               <button type="button" class="button button-secondary" id="unlink-all-btn" style="color:var(--red);">解除全部关联</button>
@@ -581,9 +584,9 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
       const { currentInstance, state, writeState, query } = window.DashuApp;
       if (!currentInstance) return;
 
-      const titleEl = document.getElementById("assoc-page-title");
+      const titleEl = document.getElementById("assoc-page-title-text");
       const metaEl = document.getElementById("assoc-page-meta");
-      titleEl.textContent = `${currentInstance.name} · 账单同步与成交关联`;
+      if (titleEl) titleEl.textContent = `${currentInstance.name} · 账单同步与成交关联`;
       metaEl.textContent = `晨星实盘 (${currentInstance.strategy}) · 上传券商交割单，将实际成交与策略建议一一对应`;
 
       // 1. 模拟阻断态开关
@@ -1537,15 +1540,50 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         badge.textContent = adv.direction === "BUY" ? "买入建议" : "卖出建议";
         document.getElementById("current-advice-meta").textContent = `建议日期 ${adv.scanDate} · 建议股数 ${adv.qty} 股 · 建议单价 ${formatAdviceUnitPrice(adv.amount, adv.qty)} · 预估金额 ${adv.amount} · 规则: ${adv.rule}`;
         const advManualPanel = document.getElementById("advice-manual-entry-panel");
-        if (advManualPanel) advManualPanel.hidden = true;
+        const btnToggleManual = document.getElementById("btn-toggle-advice-manual-entry");
+        const btnCloseManual = document.getElementById("btn-close-advice-manual-panel");
+        const fillsHeader = document.getElementById("fills-section-header");
+        const fillsTitle = document.getElementById("fills-section-title");
+        const stmtActions = document.getElementById("assoc-statement-actions");
 
         // 匹配符合条件的 candidate fills (同标的 + 同方向 + fill.date >= adv.scanDate)
         const candidates = candidateFills.filter(f => f.symbol === adv.symbol && f.direction === adv.direction && f.date >= adv.scanDate);
         const container = document.getElementById("candidate-fills-container");
         const existingAssoc = currentInstance.associations?.[adv.id] || [];
+        const isManual = demoIntakeMode === "MANUAL";
+        const isLinked = existingAssoc.length > 0;
+
+        if (isManual) {
+          if (!isLinked) {
+            prefillAdvManualRows(adv);
+            if (advManualPanel) advManualPanel.hidden = false;
+            if (btnToggleManual) btnToggleManual.hidden = true;
+            if (btnCloseManual) btnCloseManual.hidden = true;
+            if (fillsHeader) fillsHeader.hidden = candidates.length === 0;
+            if (fillsTitle) fillsTitle.textContent = "也可勾选已有手工成交关联（同股票、同方向）";
+            if (stmtActions) stmtActions.hidden = candidates.length === 0;
+          } else {
+            if (advManualPanel) advManualPanel.hidden = true;
+            if (btnToggleManual) {
+              btnToggleManual.hidden = false;
+              btnToggleManual.textContent = "＋ 补充拆单录入";
+            }
+            if (btnCloseManual) btnCloseManual.hidden = false;
+            if (fillsHeader) fillsHeader.hidden = false;
+            if (fillsTitle) fillsTitle.textContent = "已关联的成交记录（同股票、同方向）";
+            if (stmtActions) stmtActions.hidden = false;
+          }
+        } else {
+          if (advManualPanel) advManualPanel.hidden = true;
+          if (btnToggleManual) btnToggleManual.hidden = true;
+          if (btnCloseManual) btnCloseManual.hidden = false;
+          if (fillsHeader) fillsHeader.hidden = false;
+          if (fillsTitle) fillsTitle.textContent = "可关联的券商成交记录（同股票、同方向）";
+          if (stmtActions) stmtActions.hidden = false;
+        }
 
         if (candidates.length === 0) {
-          container.innerHTML = `
+          container.innerHTML = isManual ? "" : `
             <div class="callout callout-warn">
               <span class="callout-icon">!</span>
               <div>已导入券商流水中暂未检索到标的 ${adv.symbol} 在 ${adv.scanDate} 及之后的同向成交记录。可直接上传最新交割单，或等待成交确认。</div>
@@ -1699,27 +1737,34 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         updateAdvManualSummary();
       }
 
+      let demoIntakeMode = "STATEMENT";
+
+      function prefillAdvManualRows(adv) {
+        if (!adv) return;
+        const estNum = parseFloat(String(adv.amount || "").replace(/[^0-9.]/g, "")) || 0;
+        const qNum = parseFloat(String(adv.qty || "").replace(/,/g, "")) || 0;
+        const estPrice = qNum > 0 && estNum > 0 ? (estNum / qNum).toFixed(2) : "";
+        const comm = Math.max(5, estNum * 0.0003);
+        const stamp = adv.direction === "SELL" ? estNum * 0.0005 : 0;
+        const estFee = estNum > 0 ? (comm + stamp).toFixed(2) : "5.00";
+        advManualRows = [{
+          id: "am-" + Date.now(),
+          date: adv.scanDate || "2026-11-28",
+          qty: String(qNum || adv.qty || ""),
+          price: estPrice,
+          fee: estFee,
+          cashChange: "",
+          manualCashOverride: false
+        }];
+        renderAdvManualRows();
+      }
+
       document.getElementById("btn-toggle-advice-manual-entry")?.addEventListener("click", () => {
         const adv = getActiveAdvice();
         if (!adv || !advManualPanel) return;
         const willOpen = advManualPanel.hidden;
         if (willOpen) {
-          const estNum = parseFloat(String(adv.amount || "").replace(/[^0-9.]/g, "")) || 0;
-          const qNum = parseFloat(String(adv.qty || "").replace(/,/g, "")) || 0;
-          const estPrice = qNum > 0 && estNum > 0 ? (estNum / qNum).toFixed(2) : "";
-          const comm = Math.max(5, estNum * 0.0003);
-          const stamp = adv.direction === "SELL" ? estNum * 0.0005 : 0;
-          const estFee = estNum > 0 ? (comm + stamp).toFixed(2) : "5.00";
-          advManualRows = [{
-            id: "am-" + Date.now(),
-            date: adv.scanDate || "2026-11-28",
-            qty: String(qNum || adv.qty || ""),
-            price: estPrice,
-            fee: estFee,
-            cashChange: "",
-            manualCashOverride: false
-          }];
-          renderAdvManualRows();
+          prefillAdvManualRows(adv);
         }
         advManualPanel.hidden = !willOpen;
       });
@@ -1782,7 +1827,6 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         }
       });
 
-      let demoIntakeMode = "STATEMENT";
       function applyDemoIntakeMode() {
         const isManual = demoIntakeMode === "MANUAL";
         const badge = document.getElementById("assoc-intake-mode-badge");
@@ -1790,19 +1834,34 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
           badge.textContent = isManual ? "手工记账模式" : "流水导入模式";
           badge.className = "badge " + (isManual ? "badge-strat" : "badge-ready");
         }
+        const titleText = document.getElementById("assoc-page-title-text");
+        if (titleText) {
+          titleText.textContent = isManual ? "交易记账与建议关联工作台" : "账单同步与成交关联工作台";
+        }
+        const pageMeta = document.getElementById("assoc-page-meta");
+        if (pageMeta) {
+          pageMeta.textContent = isManual
+            ? "晨星实盘 (rc-v2) · 记录实际成交并与策略建议一一对应，支持自主交易与分红送股补录"
+            : "晨星实盘 (rc-v2) · 上传券商交割单或标准 CSV，将实际成交与策略建议一一对应";
+        }
+        const listHeading = document.getElementById("assoc-list-heading");
+        if (listHeading) {
+          listHeading.textContent = isManual ? "1. 建议执行记账与关联（按扫描日分组）" : "2. 选择交易建议（按扫描日分组）";
+        }
+        const unlinkedHeading = document.getElementById("unlinked-heading");
+        if (unlinkedHeading) {
+          unlinkedHeading.textContent = isManual ? "2. 自主交易与分红送股（未关联策略建议）" : "3. 自主交易与资金流水记录（未关联策略建议）";
+        }
         const uploadSec = document.getElementById("intake-upload-section");
         if (uploadSec) uploadSec.hidden = isManual;
-        const btnAdvManual = document.getElementById("btn-toggle-advice-manual-entry");
-        if (btnAdvManual) btnAdvManual.hidden = !isManual;
-        if (!isManual && advManualPanel) advManualPanel.hidden = true;
         const btnUnlinkedManual = document.getElementById("btn-open-unlinked-manual-dialog");
         if (btnUnlinkedManual) btnUnlinkedManual.hidden = !isManual;
+        renderAdviceDetail();
       }
       document.getElementById("demo-toggle-intake-mode-btn")?.addEventListener("click", () => {
         demoIntakeMode = demoIntakeMode === "STATEMENT" ? "MANUAL" : "STATEMENT";
         applyDemoIntakeMode();
       });
-      applyDemoIntakeMode();
 
       advManualTbody?.addEventListener("click", (e) => {
         const btn = e.target.closest("[data-remove-adv-manual-idx]");
@@ -1811,7 +1870,7 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         renderAdvManualRows();
       });
 
-      btnCommitAdvManual?.addEventListener("click", () => {
+      function commitAdvManual(goNext) {
         const adv = getActiveAdvice();
         if (!adv) return;
         const valid = advManualRows.filter(r => r.date && (parseInt(r.qty, 10) || 0) > 0 && (parseFloat(r.price) || 0) > 0);
@@ -1838,10 +1897,20 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         currentInstance.associations[adv.id] = Array.from(bound);
         writeState(state);
         if (advManualPanel) advManualPanel.hidden = true;
+        if (goNext) {
+          const filtered = getFilteredAdvices();
+          const idx = filtered.findIndex(a => a.id === adv.id);
+          if (idx !== -1 && idx < filtered.length - 1) {
+            selectedAdviceId = filtered[idx + 1].id;
+          }
+        }
         renderAdviceList();
         renderAdviceDetail();
         document.getElementById("assoc-feedback").textContent = `✓ 已入账 ${valid.length} 笔手动成交并自动关联至本建议！`;
-      });
+      }
+
+      btnCommitAdvManual?.addEventListener("click", () => commitAdvManual(false));
+      document.getElementById("btn-commit-advice-manual-next")?.addEventListener("click", () => commitAdvManual(true));
 
       // 4. 渲染非建议交易表与移动端卡片
       const unlinkedTbody = document.getElementById("unlinked-tbody");
@@ -1882,7 +1951,7 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
 
       // 初始化工作台渲染
       renderAdviceList();
-      renderAdviceDetail();
+      applyDemoIntakeMode();
     });
   </script>
 </body>
