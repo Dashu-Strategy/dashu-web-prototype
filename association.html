@@ -437,46 +437,51 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
 
           <div id="advice-superseded-alert" style="margin-bottom:12px;" hidden></div>
 
-          <form id="association-form">
+          <!-- 区块 A（独立于下方关联表单）：手工补录新成交并一步关联 -->
+          <div id="manual-entry-toggle-bar" style="display:flex;justify-content:flex-end;margin-bottom:10px;" hidden>
+            <button type="button" class="button button-sm button-secondary" id="btn-toggle-advice-manual-entry">＋ 补充拆单录入</button>
+          </div>
+
+          <!-- 针对当前建议的就地手动补录并自动关联面板 -->
+          <div id="advice-manual-entry-panel" hidden style="margin-bottom:16px;padding:12px;border:1px solid var(--line);border-radius:8px;background:#f8fafc;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <span style="font-size:12px;font-weight:600;" id="advice-manual-target-label">记录该建议的实际成交（保存后一步入账并自动关联）</span>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="button button-sm button-secondary" id="btn-add-advice-manual-row">＋ 拆单加一行</button>
+                <button type="button" class="button button-sm button-secondary" id="btn-close-advice-manual-panel">收起</button>
+              </div>
+            </div>
+            <div id="advice-manual-sealed-hint" style="font-size:11.5px;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:6px 10px;margin-bottom:8px;" hidden></div>
+            <div class="manual-entry-table-wrap">
+              <table class="manual-entry-table" style="min-width:520px;background:#fff;">
+                <thead>
+                  <tr>
+                    <th style="width:124px;">成交日期</th>
+                    <th style="width:86px;">实际股数</th>
+                    <th style="width:86px;">成交均价</th>
+                    <th style="width:74px;">手续费</th>
+                    <th style="width:110px;">收付金额 (自动计算)</th>
+                    <th style="width:42px;">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="advice-manual-tbody"></tbody>
+              </table>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;">
+              <span id="advice-manual-summary" style="font-size:11.5px;color:var(--muted);"></span>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="button button-sm button-primary" id="btn-commit-advice-manual">入账并关联</button>
+                <button type="button" class="button button-sm button-secondary" id="btn-commit-advice-manual-next">入账并处理下一条</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 区块 B（独立表单）：勾选已有成交记录并保存关联 -->
+          <form id="association-form" novalidate>
             <div id="fills-section-header" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
               <div>
                 <strong id="fills-section-title" style="font-size:12px;">可关联的券商成交记录（同股票、同方向）</strong>
                 <small id="fills-section-hint" style="color:var(--muted);margin-left:6px;">一条建议可关联多笔成交</small>
-              </div>
-              <button type="button" class="button button-sm button-secondary" id="btn-toggle-advice-manual-entry">＋ 补充拆单录入</button>
-            </div>
-
-            <!-- 针对当前建议的就地手动补录并自动关联面板 -->
-            <div id="advice-manual-entry-panel" hidden style="margin-bottom:14px;padding:12px;border:1px solid var(--line);border-radius:8px;background:#f8fafc;">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-                <span style="font-size:12px;font-weight:600;" id="advice-manual-target-label">记录该建议的实际成交（保存后一步入账并自动关联）</span>
-                <div style="display:flex;gap:6px;">
-                  <button type="button" class="button button-sm button-secondary" id="btn-add-advice-manual-row">＋ 拆单加一行</button>
-                  <button type="button" class="button button-sm button-secondary" id="btn-close-advice-manual-panel">收起</button>
-                </div>
-              </div>
-              <div id="advice-manual-sealed-hint" style="font-size:11.5px;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:6px 10px;margin-bottom:8px;" hidden></div>
-              <div class="manual-entry-table-wrap">
-                <table class="manual-entry-table" style="min-width:520px;background:#fff;">
-                  <thead>
-                    <tr>
-                      <th style="width:124px;">成交日期</th>
-                      <th style="width:86px;">实际股数</th>
-                      <th style="width:86px;">成交均价</th>
-                      <th style="width:74px;">手续费</th>
-                      <th style="width:110px;">收付金额 (自动计算)</th>
-                      <th style="width:42px;">操作</th>
-                    </tr>
-                  </thead>
-                  <tbody id="advice-manual-tbody"></tbody>
-                </table>
-              </div>
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;">
-                <span id="advice-manual-summary" style="font-size:11.5px;color:var(--muted);"></span>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                  <button type="button" class="button button-sm button-primary" id="btn-commit-advice-manual">入账并关联</button>
-                  <button type="button" class="button button-sm button-secondary" id="btn-commit-advice-manual-next">入账并处理下一条</button>
-                </div>
               </div>
             </div>
 
@@ -1541,6 +1546,7 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         badge.textContent = adv.direction === "BUY" ? "买入建议" : "卖出建议";
         document.getElementById("current-advice-meta").textContent = `建议日期 ${adv.scanDate} · 建议股数 ${adv.qty} 股 · 建议单价 ${formatAdviceUnitPrice(adv.amount, adv.qty)} · 预估金额 ${adv.amount} · 规则: ${adv.rule}`;
         const advManualPanel = document.getElementById("advice-manual-entry-panel");
+        const manualToggleBar = document.getElementById("manual-entry-toggle-bar");
         const btnToggleManual = document.getElementById("btn-toggle-advice-manual-entry");
         const btnCloseManual = document.getElementById("btn-close-advice-manual-panel");
         const fillsHeader = document.getElementById("fills-section-header");
@@ -1558,6 +1564,7 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
           if (!isLinked) {
             prefillAdvManualRows(adv);
             if (advManualPanel) advManualPanel.hidden = false;
+            if (manualToggleBar) manualToggleBar.hidden = true;
             if (btnToggleManual) btnToggleManual.hidden = true;
             if (btnCloseManual) btnCloseManual.hidden = true;
             if (fillsHeader) fillsHeader.hidden = candidates.length === 0;
@@ -1565,6 +1572,7 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
             if (stmtActions) stmtActions.hidden = candidates.length === 0;
           } else {
             if (advManualPanel) advManualPanel.hidden = true;
+            if (manualToggleBar) manualToggleBar.hidden = false;
             if (btnToggleManual) {
               btnToggleManual.hidden = false;
               btnToggleManual.textContent = "＋ 补充拆单录入";
@@ -1576,6 +1584,7 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
           }
         } else {
           if (advManualPanel) advManualPanel.hidden = true;
+          if (manualToggleBar) manualToggleBar.hidden = true;
           if (btnToggleManual) btnToggleManual.hidden = true;
           if (btnCloseManual) btnCloseManual.hidden = false;
           if (fillsHeader) fillsHeader.hidden = false;
@@ -1727,9 +1736,9 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
           return `
             <tr data-adv-manual-id="${row.id}">
               <td><input type="date" data-afield="date" value="${row.date}"></td>
-              <td><input type="number" min="0" step="100" data-afield="qty" class="${warn ? "is-warn" : ""}" title="${warn ? "非100股整数倍（零股），确认无误可正常提交" : ""}" value="${row.qty}"></td>
+              <td><input type="number" min="1" step="1" data-afield="qty" class="${warn ? "is-warn" : ""}" title="${warn ? "非100股整数倍（零股），确认无误可正常提交" : ""}" value="${row.qty}"></td>
               <td><input type="number" min="0.01" step="0.01" data-afield="price" placeholder="成交均价" value="${row.price}"></td>
-              <td><input type="number" min="0" step="1" data-afield="fee" value="${row.fee}"></td>
+              <td><input type="number" min="0" step="0.01" data-afield="fee" value="${row.fee}"></td>
               <td><input type="text" data-afield="cashChange" placeholder="自动计算" value="${cashVal}" readonly style="background:#f1f5f9;color:var(--muted);"></td>
               <td><button type="button" class="button button-sm button-secondary" data-remove-adv-manual-idx="${idx}" ${advManualRows.length <= 1 ? "disabled" : ""}>删</button></td>
             </tr>
