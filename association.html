@@ -437,15 +437,15 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
 
           <div id="advice-superseded-alert" style="margin-bottom:12px;" hidden></div>
 
-          <!-- 区块 A（独立于下方关联表单）：手工补录新成交并一步关联 -->
+          <!-- 区块 A（独立于下方关联表单）：第 1 步 · 手工录入成交入账（不自动关联） -->
           <div id="manual-entry-toggle-bar" style="display:flex;justify-content:flex-end;margin-bottom:10px;" hidden>
-            <button type="button" class="button button-sm button-secondary" id="btn-toggle-advice-manual-entry">＋ 补充拆单录入</button>
+            <button type="button" class="button button-sm button-secondary" id="btn-toggle-advice-manual-entry">＋ 录入新成交（入账）</button>
           </div>
 
-          <!-- 针对当前建议的就地手动补录并自动关联面板 -->
+          <!-- 针对当前建议的手工录入面板（仅入账，入账后自动出现在下方待关联清单） -->
           <div id="advice-manual-entry-panel" hidden style="margin-bottom:16px;padding:12px;border:1px solid var(--line);border-radius:8px;background:#f8fafc;">
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-              <span style="font-size:12px;font-weight:600;" id="advice-manual-target-label">记录该建议的实际成交（保存后一步入账并自动关联）</span>
+              <span style="font-size:12px;font-weight:600;" id="advice-manual-target-label">第 1 步：手工录入实际成交（仅入账，不自动关联）</span>
               <div style="display:flex;gap:6px;">
                 <button type="button" class="button button-sm button-secondary" id="btn-add-advice-manual-row">＋ 拆单加一行</button>
                 <button type="button" class="button button-sm button-secondary" id="btn-close-advice-manual-panel">收起</button>
@@ -470,8 +470,7 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
             <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;">
               <span id="advice-manual-summary" style="font-size:11.5px;color:var(--muted);"></span>
               <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button type="button" class="button button-sm button-primary" id="btn-commit-advice-manual">入账并关联</button>
-                <button type="button" class="button button-sm button-secondary" id="btn-commit-advice-manual-next">入账并处理下一条</button>
+                <button type="button" class="button button-sm button-primary" id="btn-commit-advice-manual">确认入账（加入下方待关联清单）</button>
               </div>
             </div>
           </div>
@@ -1566,20 +1565,20 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
             if (advManualPanel) advManualPanel.hidden = false;
             if (manualToggleBar) manualToggleBar.hidden = true;
             if (btnToggleManual) btnToggleManual.hidden = true;
-            if (btnCloseManual) btnCloseManual.hidden = true;
-            if (fillsHeader) fillsHeader.hidden = candidates.length === 0;
-            if (fillsTitle) fillsTitle.textContent = "也可勾选已有手工成交关联（同股票、同方向）";
+            if (btnCloseManual) btnCloseManual.hidden = false;
+            if (fillsHeader) fillsHeader.hidden = false;
+            if (fillsTitle) fillsTitle.textContent = "第 2 步：从待关联清单勾选成交并保存关联（同股票、同方向）";
             if (stmtActions) stmtActions.hidden = candidates.length === 0;
           } else {
             if (advManualPanel) advManualPanel.hidden = true;
             if (manualToggleBar) manualToggleBar.hidden = false;
             if (btnToggleManual) {
               btnToggleManual.hidden = false;
-              btnToggleManual.textContent = "＋ 补充拆单录入";
+              btnToggleManual.textContent = "＋ 录入新成交（入账）";
             }
             if (btnCloseManual) btnCloseManual.hidden = false;
             if (fillsHeader) fillsHeader.hidden = false;
-            if (fillsTitle) fillsTitle.textContent = "已关联的成交记录（同股票、同方向）";
+            if (fillsTitle) fillsTitle.textContent = "第 2 步：已关联与待关联成交清单（同股票、同方向）";
             if (stmtActions) stmtActions.hidden = false;
           }
         } else {
@@ -1712,7 +1711,7 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         const totalQty = valid.reduce((acc, r) => acc + (parseInt(r.qty, 10) || 0), 0);
         if (advManualSummary) {
           if (valid.length > 0) {
-            const base = `将入账并自动关联 ${valid.length} 笔（合计 ${totalQty} 股）`;
+            const base = `确认后将入账 ${valid.length} 笔（合计 ${totalQty} 股），并加入下方「待关联成交清单」`;
             advManualSummary.innerHTML = oddCount > 0
               ? `${base} <span class="manual-warn-hint">· ⚠ 含非100股整数倍（零股），确认无误仍可提交</span>`
               : base;
@@ -1728,7 +1727,7 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         if (!adv || !advManualTbody) return;
         const targetLabel = document.getElementById("advice-manual-target-label");
         if (targetLabel) {
-          targetLabel.textContent = `补录并自动关联：${adv.symbol} ${adv.name}（${adv.direction === "BUY" ? "买入" : "卖出"} · 建议 ${adv.qty} 股）`;
+          targetLabel.textContent = `第 1 步：手工录入实际成交（仅入账，不自动关联）· ${adv.symbol} ${adv.name}（${adv.direction === "BUY" ? "买入" : "卖出"} · 建议 ${adv.qty} 股）`;
         }
         advManualTbody.innerHTML = advManualRows.map((row, idx) => {
           const cashVal = computeAdvManualCash(row, adv.direction);
@@ -1801,10 +1800,19 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
           prefillAdvManualRows(adv);
         }
         advManualPanel.hidden = !willOpen;
+        const bar = document.getElementById("manual-entry-toggle-bar");
+        if (bar) bar.hidden = willOpen;
       });
 
       document.getElementById("btn-close-advice-manual-panel")?.addEventListener("click", () => {
         if (advManualPanel) advManualPanel.hidden = true;
+        const bar = document.getElementById("manual-entry-toggle-bar");
+        const btn = document.getElementById("btn-toggle-advice-manual-entry");
+        if (bar) bar.hidden = false;
+        if (btn) {
+          btn.hidden = false;
+          btn.textContent = "＋ 录入新成交（入账）";
+        }
       });
 
       document.getElementById("btn-add-advice-manual-row")?.addEventListener("click", () => {
@@ -1904,13 +1912,11 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         renderAdvManualRows();
       });
 
-      function commitAdvManual(goNext) {
+      function commitAdvManual() {
         const adv = getActiveAdvice();
         if (!adv) return;
         const valid = advManualRows.filter(r => r.date && (parseInt(r.qty, 10) || 0) > 0 && (parseFloat(r.price) || 0) > 0);
         if (!valid.length) return;
-        if (!currentInstance.associations) currentInstance.associations = {};
-        const bound = new Set(currentInstance.associations[adv.id] || []);
         valid.forEach((r, i) => {
           const fillId = `MANUAL-${r.date.replace(/-/g, "")}-${String(Date.now()).slice(-3)}${i}`;
           const cashStr = computeAdvManualCash(r, adv.direction) || "0.00";
@@ -1925,26 +1931,22 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
             price: Number(r.price).toFixed(2),
             amount: `¥${cashAbs}`
           });
-          bound.add(fillId);
         });
         currentInstance.candidateFills = candidateFills;
-        currentInstance.associations[adv.id] = Array.from(bound);
         writeState(state);
-        if (advManualPanel) advManualPanel.hidden = true;
-        if (goNext) {
-          const filtered = getFilteredAdvices();
-          const idx = filtered.findIndex(a => a.id === adv.id);
-          if (idx !== -1 && idx < filtered.length - 1) {
-            selectedAdviceId = filtered[idx + 1].id;
-          }
-        }
-        renderAdviceList();
         renderAdviceDetail();
-        document.getElementById("assoc-feedback").textContent = `✓ 已入账 ${valid.length} 笔手动成交并自动关联至本建议！`;
+        if (advManualPanel) advManualPanel.hidden = true;
+        const manualToggleBar = document.getElementById("manual-entry-toggle-bar");
+        const btnToggleManual = document.getElementById("btn-toggle-advice-manual-entry");
+        if (manualToggleBar) manualToggleBar.hidden = false;
+        if (btnToggleManual) {
+          btnToggleManual.hidden = false;
+          btnToggleManual.textContent = "＋ 录入新成交（入账）";
+        }
+        document.getElementById("assoc-feedback").textContent = `✓ 已入账 ${valid.length} 笔成交并加入下方「待关联成交清单」，请勾选后点击「保存关联」。`;
       }
 
-      btnCommitAdvManual?.addEventListener("click", () => commitAdvManual(false));
-      document.getElementById("btn-commit-advice-manual-next")?.addEventListener("click", () => commitAdvManual(true));
+      btnCommitAdvManual?.addEventListener("click", () => commitAdvManual());
 
       // 4. 渲染非建议交易表与移动端卡片
       const unlinkedTbody = document.getElementById("unlinked-tbody");
