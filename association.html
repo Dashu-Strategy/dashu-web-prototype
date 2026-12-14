@@ -1685,9 +1685,9 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
           return `
             <tr data-adv-manual-id="${row.id}">
               <td><input type="date" data-afield="date" value="${row.date}"></td>
-              <td><input type="number" min="1" step="1" data-afield="qty" class="${warn ? "is-warn" : ""}" title="${warn ? "非100股整数倍（零股），确认无误可正常提交" : ""}" value="${row.qty}"></td>
-              <td><input type="number" min="0" step="0.01" data-afield="price" placeholder="成交均价" value="${row.price}"></td>
-              <td><input type="number" min="0" step="0.01" data-afield="fee" value="${row.fee}"></td>
+              <td><input type="number" min="1" step="100" data-afield="qty" class="${warn ? "is-warn" : ""}" title="${warn ? "非100股整数倍（零股），确认无误可正常提交" : ""}" value="${row.qty}"></td>
+              <td><input type="number" min="0.01" step="0.01" data-afield="price" placeholder="成交均价" value="${row.price}"></td>
+              <td><input type="number" min="0" step="1" data-afield="fee" value="${row.fee}"></td>
               <td><input type="text" data-afield="cashChange" placeholder="自动计算" value="${cashVal}" readonly style="background:#f1f5f9;color:var(--muted);"></td>
               <td><button type="button" class="button button-sm button-secondary" data-remove-adv-manual-idx="${idx}" ${advManualRows.length <= 1 ? "disabled" : ""}>删</button></td>
             </tr>
