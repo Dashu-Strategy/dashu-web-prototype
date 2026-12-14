@@ -647,6 +647,7 @@ cash_summary:
             <tr>
               <td>
                 <strong>${inst.name}</strong>
+                <span class="badge ${inst.intakeMode === 'MANUAL' ? 'badge-strat' : 'badge-gray'}" style="margin-left:6px;">${inst.intakeMode === 'MANUAL' ? '手工记账' : '流水导入'}</span>
                 ${inst.id === state.activeInstanceId ? '<span class="badge badge-ready" style="margin-left:6px;">当前工作台</span>' : ''}
               </td>
               <td>
@@ -679,6 +680,7 @@ cash_summary:
               <div class="m-card-head">
                 <div class="m-card-title">
                   <span>${inst.name}</span>
+                  <span class="badge ${inst.intakeMode === 'MANUAL' ? 'badge-strat' : 'badge-gray'}">${inst.intakeMode === 'MANUAL' ? '手工记账' : '流水导入'}</span>
                   <span class="badge badge-strat">${inst.strategy}</span>
                   ${diffCount > 0 ? `<button type="button" class="badge badge-custom-param btn-view-inst-params" data-id="${inst.id}" style="cursor:pointer;border:none;">微调 ${diffCount} 项</button>` : ''}
                   ${inst.id === state.activeInstanceId ? '<span class="badge badge-ready">当前</span>' : ''}

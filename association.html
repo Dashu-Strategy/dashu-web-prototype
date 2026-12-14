@@ -143,16 +143,17 @@
   <main class="page-shell">
     <div class="page-heading">
       <div>
-        <h1 id="assoc-page-title">账单同步与成交关联工作台</h1>
+        <h1 id="assoc-page-title">账单同步与成交关联工作台 <span class="badge badge-ready" id="assoc-intake-mode-badge" style="vertical-align:middle;margin-left:6px;">流水导入模式</span></h1>
         <p class="lede" id="assoc-page-meta">晨星实盘 (rc-v2) · 上传券商交割单，将实际成交与策略建议一一对应</p>
       </div>
-      <div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <button type="button" class="button button-sm button-secondary button-demo" id="demo-toggle-intake-mode-btn">切换演示模式：手工记账 / 流水导入</button>
         <a class="button button-secondary" href="home.html">返回工作台</a>
       </div>
     </div>
 
     <!-- 顶部：交割单上传与对账 -->
-    <section class="card-panel" aria-labelledby="upload-heading">
+    <section class="card-panel" id="intake-upload-section" aria-labelledby="upload-heading">
       <div class="card-panel-header">
         <div>
           <h2 id="upload-heading">1. 交割单同步与对账</h2>
@@ -1767,13 +1768,41 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
 
       advManualTbody?.addEventListener("change", (e) => {
         if (e.target.dataset?.afield !== "fee") return;
+        const adv = getActiveAdvice();
         const tr = e.target.closest("tr[data-adv-manual-id]");
         const row = tr ? advManualRows.find(r => r.id === tr.dataset.advManualId) : null;
         const num = parseFloat(e.target.value);
         const formatted = Number.isFinite(num) && num >= 0 ? num.toFixed(2) : "0.00";
         e.target.value = formatted;
-        if (row) row.fee = formatted;
+        if (row) {
+          row.fee = formatted;
+          row.manualCashOverride = false;
+          const cashEl = tr?.querySelector('input[data-afield="cashChange"]');
+          if (cashEl && adv) cashEl.value = computeAdvManualCash(row, adv.direction);
+        }
       });
+
+      let demoIntakeMode = "STATEMENT";
+      function applyDemoIntakeMode() {
+        const isManual = demoIntakeMode === "MANUAL";
+        const badge = document.getElementById("assoc-intake-mode-badge");
+        if (badge) {
+          badge.textContent = isManual ? "手工记账模式" : "流水导入模式";
+          badge.className = "badge " + (isManual ? "badge-strat" : "badge-ready");
+        }
+        const uploadSec = document.getElementById("intake-upload-section");
+        if (uploadSec) uploadSec.hidden = isManual;
+        const btnAdvManual = document.getElementById("btn-toggle-advice-manual-entry");
+        if (btnAdvManual) btnAdvManual.hidden = !isManual;
+        if (!isManual && advManualPanel) advManualPanel.hidden = true;
+        const btnUnlinkedManual = document.getElementById("btn-open-unlinked-manual-dialog");
+        if (btnUnlinkedManual) btnUnlinkedManual.hidden = !isManual;
+      }
+      document.getElementById("demo-toggle-intake-mode-btn")?.addEventListener("click", () => {
+        demoIntakeMode = demoIntakeMode === "STATEMENT" ? "MANUAL" : "STATEMENT";
+        applyDemoIntakeMode();
+      });
+      applyDemoIntakeMode();
 
       advManualTbody?.addEventListener("click", (e) => {
         const btn = e.target.closest("[data-remove-adv-manual-idx]");
