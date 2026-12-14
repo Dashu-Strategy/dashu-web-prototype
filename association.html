@@ -1702,13 +1702,18 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         const willOpen = advManualPanel.hidden;
         if (willOpen) {
           const estNum = parseFloat(String(adv.amount || "").replace(/[^0-9.]/g, "")) || 0;
-          const estPrice = adv.qty > 0 && estNum > 0 ? (estNum / adv.qty).toFixed(2) : "";
+          const estNum = parseFloat(String(adv.amount || "").replace(/[^0-9.]/g, "")) || 0;
+          const qNum = parseFloat(String(adv.qty || "").replace(/,/g, "")) || 0;
+          const estPrice = qNum > 0 && estNum > 0 ? (estNum / qNum).toFixed(2) : "";
+          const comm = Math.max(5, estNum * 0.0003);
+          const stamp = adv.direction === "SELL" ? estNum * 0.0005 : 0;
+          const estFee = estNum > 0 ? (comm + stamp).toFixed(2) : "5.00";
           advManualRows = [{
             id: "am-" + Date.now(),
             date: adv.scanDate || "2026-11-28",
-            qty: String(adv.qty || ""),
+            qty: String(qNum || adv.qty || ""),
             price: estPrice,
-            fee: "10.00",
+            fee: estFee,
             cashChange: "",
             manualCashOverride: false
           }];
