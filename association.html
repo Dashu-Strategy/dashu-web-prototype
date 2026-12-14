@@ -584,6 +584,22 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
       </div>
     </dialog>
 
+    <!-- 删除未关联手工成交确认模态窗 -->
+    <dialog class="modal-sheet" id="delete-manual-fill-dialog" aria-labelledby="del-fill-modal-title">
+      <div class="modal-head">
+        <div>
+          <h3 id="del-fill-modal-title" style="margin:0;">删除手工成交</h3>
+          <p class="modal-sub" style="margin:4px 0 0;">仅支持删除未关联的当期手工录入成交，删除后将自动重算当前快照</p>
+        </div>
+        <button type="button" class="button button-secondary button-sm" id="close-del-fill-dialog-btn">关闭</button>
+      </div>
+      <div id="del-fill-modal-body" style="font-size:13px;line-height:1.6;margin:12px 0;"></div>
+      <div class="modal-actions" style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+        <button type="button" class="button button-secondary" id="cancel-del-fill-btn">取消</button>
+        <button type="button" class="button button-primary" style="background:var(--red);border-color:var(--red);" id="confirm-del-fill-btn">确认删除</button>
+      </div>
+    </dialog>
+
     <footer class="prototype-footer">
       <span>大数投资 静态交互原型 · 纯合成演示数据</span>
       <div>
@@ -1602,6 +1618,8 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
               }
             }
 
+            const canDeleteManual = isManual && String(fill.fillId || "").startsWith("MANUAL-") && !checked && !occupiedByOther;
+
             return `
               <label class="fill-check-card ${occupiedByOther ? 'is-disabled' : ''}" style="${occupiedByOther ? 'opacity:0.65;background:#f8faf8;cursor:not-allowed;' : ''}">
                 <input type="checkbox" name="fill" value="${fill.fillId}" ${checked ? 'checked' : ''} ${occupiedByOther ? 'disabled' : ''}>
@@ -1612,7 +1630,10 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
                   </div>
                   <div style="font-size:11px;color:var(--muted);margin-top:2px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;">
                     <span>成交编号：<code>${fill.fillId}</code> · 成交价 ¥${fill.price}</span>
-                    ${occupiedByOther ? `<span class="badge badge-gray">已关联至 ${occupiedByOther.scanDate} 建议 (不可重复占用)</span>` : ''}
+                    <span style="display:inline-flex;align-items:center;gap:6px;">
+                      ${occupiedByOther ? `<span class="badge badge-gray">已关联至 ${occupiedByOther.scanDate} 建议 (不可重复占用)</span>` : ''}
+                      ${canDeleteManual ? `<button type="button" class="button button-sm button-secondary" style="color:var(--red);padding:2px 8px;font-size:11px;" data-delete-manual-fill="${fill.fillId}">删除</button>` : ''}
+                    </span>
                   </div>
                 </div>
               </label>
@@ -1620,6 +1641,13 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
           }).join("");
         }
         container.onchange = () => syncSaveAssocButtons();
+        container.onclick = (e) => {
+          const delBtn = e.target.closest("[data-delete-manual-fill]");
+          if (!delBtn) return;
+          e.preventDefault();
+          e.stopPropagation();
+          openDeleteManualFillDialog(delBtn.dataset.deleteManualFill);
+        };
         syncSaveAssocButtons();
       }
 
@@ -1924,6 +1952,45 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         if (!btn || advManualRows.length <= 1) return;
         advManualRows.splice(Number(btn.dataset.removeAdvManualIdx), 1);
         renderAdvManualRows();
+      });
+
+      const delFillDialog = document.getElementById("delete-manual-fill-dialog");
+      const delFillBody = document.getElementById("del-fill-modal-body");
+      let pendingDeleteFillId = null;
+
+      function openDeleteManualFillDialog(fillId) {
+        const target = candidateFills.find(f => f.fillId === fillId);
+        if (!target || !delFillDialog) return;
+        pendingDeleteFillId = fillId;
+        if (delFillBody) {
+          delFillBody.textContent = `确认删除未关联的手工成交：${target.date} ${target.symbol} ${target.name}（${target.direction === "BUY" ? "买入" : "卖出"} ${target.qty} 股 · ¥${target.price}，编号 ${target.fillId}）？`;
+        }
+        delFillDialog.showModal();
+      }
+
+      document.getElementById("close-del-fill-dialog-btn")?.addEventListener("click", () => {
+        pendingDeleteFillId = null;
+        delFillDialog?.close();
+      });
+      document.getElementById("cancel-del-fill-btn")?.addEventListener("click", () => {
+        pendingDeleteFillId = null;
+        delFillDialog?.close();
+      });
+      document.getElementById("confirm-del-fill-btn")?.addEventListener("click", () => {
+        const fillId = pendingDeleteFillId;
+        pendingDeleteFillId = null;
+        delFillDialog?.close();
+        if (!fillId) return;
+        const idx = candidateFills.findIndex(f => f.fillId === fillId);
+        if (idx !== -1) {
+          candidateFills.splice(idx, 1);
+          currentInstance.candidateFills = candidateFills;
+          writeState(state);
+          renderAdviceDetail();
+          const fb = document.getElementById("assoc-feedback");
+          fb.style.color = "var(--green)";
+          fb.textContent = `✓ 已删除未关联手工成交 ${fillId}`;
+        }
       });
 
       const dupFillDialog = document.getElementById("duplicate-fill-confirm-dialog");
