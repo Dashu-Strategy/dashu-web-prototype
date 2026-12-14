@@ -791,7 +791,7 @@
           if (cloneModeRadio) cloneModeRadio.checked = true;
           syncCloneIntakeWarning();
           const nameInput = document.getElementById("inst-name-input");
-          if (nameInput) nameInput.value = `${srcInst.name} (克隆)`;
+          if (nameInput) nameInput.value = `${srcInst.name.slice(0, 29)}_克隆`;
           const budgetNum = parseFloat(String(srcInst.kpis?.planningCapital || "").replace(/[^0-9.]/g, ""));
           const budgetInput = document.getElementById("inst-budget-input");
           if (budgetInput && budgetNum >= 1000) budgetInput.value = String(Math.round(budgetNum));
