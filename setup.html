@@ -43,6 +43,11 @@
       <span id="step-ind-4" style="font-size:13px;">4. 实例别名与固定计划预算</span>
     </div>
 
+    <div id="clone-source-banner" class="callout" style="margin-bottom:16px;" hidden>
+      <span class="callout-icon">i</span>
+      <div id="clone-source-banner-text"></div>
+    </div>
+
     <!-- 步骤 1：选择策略 -->
     <section id="step-pane-1" class="card-panel">
       <div class="card-panel-header">
@@ -142,9 +147,9 @@
         <label class="mode-card-option">
           <div style="display:flex;align-items:center;gap:8px;">
             <input type="radio" name="account-mode" value="existing">
-            <strong>复用已有资金账号</strong>
+            <strong>继承已有实例（克隆 / 复用）</strong>
           </div>
-          <small style="display:block;color:var(--muted);">在已绑定的资金账号下开设新的策略实例，共享交割单流水。</small>
+          <small style="display:block;color:var(--muted);">继承已有实盘实例的当前持仓与资金快照，可重设策略、参数、预算及录入方式（支持券商与手工实例）。</small>
         </label>
       </div>
 
@@ -178,12 +183,45 @@
         </div>
       </div>
 
-      <!-- 模式 C：复用已有账号 -->
+      <!-- 模式 C：继承已有实例（克隆 / 复用） -->
       <div id="mode-existing-box" style="padding:14px;background:var(--paper);border-radius:8px;margin-bottom:18px;" hidden>
         <div class="form-group">
-          <label for="select-existing-acc">选择已登记资金账号</label>
+          <label for="select-existing-acc">选择要继承的运行中实例</label>
           <select id="select-existing-acc"></select>
+          <small>新实例将复制所选实例截至当前日期的持仓与资金快照，并在下方独立设定后续成交录入方式。</small>
         </div>
+
+        <div style="margin-top:12px;">
+          <div style="font-size:12px;font-weight:700;margin-bottom:8px;">新实例后续成交录入方式</div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;">
+            <label class="mode-card-option" style="margin:0;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <input type="radio" name="clone-intake-mode" value="MANUAL">
+                <strong>手工记账</strong>
+              </div>
+              <small style="display:block;color:var(--muted);">从次日起逐条手工补录与关联，适合从券商流水平滑转手工记账。</small>
+            </label>
+            <label class="mode-card-option" style="margin:0;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <input type="radio" name="clone-intake-mode" value="STATEMENT" checked>
+                <strong>流水导入（券商导出 / 标准 CSV）</strong>
+              </div>
+              <small style="display:block;color:var(--muted);">后续通过上传券商导出对账单或标准 CSV 同步成交。</small>
+            </label>
+          </div>
+        </div>
+
+        <div id="clone-manual-to-stmt-warn" class="callout callout-warn" style="margin-top:12px;" hidden>
+          <span class="callout-icon">!</span>
+          <div>
+            <strong>从「手工记账」切换为「流水导入」提示</strong>：若后续准备导入覆盖历史日期的券商对账单（如近 3 个月），建议直接改用「上传券商交割单新建」并归档旧实例，避免与历史手工记录日期重叠。
+          </div>
+        </div>
+
+        <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:12.5px;cursor:pointer;">
+          <input type="checkbox" id="archive-source-after-clone">
+          <span>创建新实例成功后，自动归档原实例（退役旧配置）</span>
+        </label>
       </div>
 
       <div class="wizard-actions">
@@ -595,9 +633,36 @@
       // 初始化参数控件
       initParamControls();
 
-      // 渲染已登记账号下拉
+      // 渲染可继承的运行中实例下拉（统一克隆与复用）
       const accSelect = document.getElementById("select-existing-acc");
-      accSelect.innerHTML = state.accounts.map(a => `<option value="${a.id}">${a.name} (${a.broker} · ${a.externalId})</option>`).join("");
+      const activeInstances = (state.instances || []).filter(i => i.status !== "ARCHIVED");
+      accSelect.innerHTML = activeInstances.map(inst => {
+        const acc = (state.accounts || []).find(a => a.id === inst.accountId);
+        const modeText = inst.intakeMode === "MANUAL" ? "手工记账" : "流水导入";
+        const accText = acc ? `${acc.name} · ${acc.externalId}` : "空仓起点";
+        return `<option value="${inst.id}">${inst.name} (${inst.strategy} · ${modeText} · ${accText})</option>`;
+      }).join("");
+
+      const cloneWarnBox = document.getElementById("clone-manual-to-stmt-warn");
+      function syncCloneIntakeWarning() {
+        const src = activeInstances.find(i => i.id === accSelect.value);
+        const targetMode = document.querySelector("input[name=clone-intake-mode]:checked")?.value || "STATEMENT";
+        if (cloneWarnBox) {
+          cloneWarnBox.hidden = !(src && src.intakeMode === "MANUAL" && targetMode === "STATEMENT");
+        }
+      }
+      accSelect.addEventListener("change", () => {
+        const src = activeInstances.find(i => i.id === accSelect.value);
+        if (src) {
+          const defaultMode = src.intakeMode === "MANUAL" ? "MANUAL" : "STATEMENT";
+          const radio = document.querySelector(`input[name=clone-intake-mode][value="${defaultMode}"]`);
+          if (radio) radio.checked = true;
+        }
+        syncCloneIntakeWarning();
+      });
+      document.querySelectorAll("input[name=clone-intake-mode]").forEach(r => {
+        r.addEventListener("change", syncCloneIntakeWarning);
+      });
 
       // 步骤切换控制 (4 步)
       const stepInd1 = document.getElementById("step-ind-1");
@@ -641,7 +706,13 @@
 
           // 更新摘要
           document.getElementById("summary-strategy").textContent = selectedStrategyCode;
-          document.getElementById("summary-mode").textContent = accountMode === "empty" ? "空仓起步" : accountMode === "upload" ? "交割单识别" : "复用已有账号";
+          const resolvedIntake = accountMode === "empty"
+            ? (document.querySelector("input[name=intake-mode]:checked")?.value || "MANUAL")
+            : accountMode === "existing"
+              ? (document.querySelector("input[name=clone-intake-mode]:checked")?.value || "STATEMENT")
+              : "STATEMENT";
+          const intakeLabel = resolvedIntake === "MANUAL" ? "手工记账" : "流水导入";
+          document.getElementById("summary-mode").textContent = (accountMode === "empty" ? "空仓起步" : accountMode === "upload" ? "交割单识别" : "继承已有实例") + ` · ${intakeLabel}`;
           document.getElementById("summary-date").textContent = "2026-11-27";
 
           // 更新参数状态与差异摘要
@@ -688,8 +759,44 @@
           emptyIntakeBox.hidden = accountMode !== "empty";
           uploadBox.hidden = accountMode !== "upload";
           existingBox.hidden = accountMode !== "existing";
+          if (accountMode === "existing") syncCloneIntakeWarning();
         });
       });
+
+      // 支持从实例列表点击「克隆」带入源实例配置（?clone_from=<id>）
+      const cloneFromId = query.get("clone_from");
+      if (cloneFromId) {
+        const srcInst = activeInstances.find(i => i.id === cloneFromId);
+        if (srcInst) {
+          const banner = document.getElementById("clone-source-banner");
+          const bannerText = document.getElementById("clone-source-banner-text");
+          if (banner && bannerText) {
+            bannerText.innerHTML = `<strong>正在基于实例「${srcInst.name}」克隆派生新实例</strong>：已自动预填原策略（<code>${srcInst.strategy}</code>）、微调参数与计划预算，可按需修改任意项；第 3 步可切换录入方式或勾选自动归档原实例。`;
+            banner.hidden = false;
+          }
+          updateStrategyCardSelection(srcInst.strategy);
+          if (srcInst.strategyParams) {
+            currentParams = JSON.parse(JSON.stringify(srcInst.strategyParams));
+            initParamControls();
+          }
+          accountMode = "existing";
+          const existingRadio = document.querySelector('input[name=account-mode][value="existing"]');
+          if (existingRadio) existingRadio.checked = true;
+          emptyIntakeBox.hidden = true;
+          uploadBox.hidden = true;
+          existingBox.hidden = false;
+          accSelect.value = srcInst.id;
+          const srcMode = srcInst.intakeMode === "MANUAL" ? "MANUAL" : "STATEMENT";
+          const cloneModeRadio = document.querySelector(`input[name=clone-intake-mode][value="${srcMode}"]`);
+          if (cloneModeRadio) cloneModeRadio.checked = true;
+          syncCloneIntakeWarning();
+          const nameInput = document.getElementById("inst-name-input");
+          if (nameInput) nameInput.value = `${srcInst.name} (克隆)`;
+          const budgetNum = parseFloat(String(srcInst.kpis?.planningCapital || "").replace(/[^0-9.]/g, ""));
+          const budgetInput = document.getElementById("inst-budget-input");
+          if (budgetInput && budgetNum >= 1000) budgetInput.value = String(Math.round(budgetNum));
+        }
+      }
 
       // 最终提交创建
       document.getElementById("create-instance-form").addEventListener("submit", (e) => {
@@ -725,14 +832,21 @@
 
         const diffs = computeParamDiffs(selectedStrategyCode, currentParams);
         const newId = `inst-${Date.now()}`;
+        const srcInstForClone = accountMode === "existing" ? activeInstances.find(i => i.id === accSelect.value) : null;
+        const finalIntakeMode = accountMode === "empty"
+          ? (document.querySelector("input[name=intake-mode]:checked")?.value || "MANUAL")
+          : accountMode === "existing"
+            ? (document.querySelector("input[name=clone-intake-mode]:checked")?.value || "STATEMENT")
+            : "STATEMENT";
         const newInst = {
           id: newId,
           name: name,
           strategy: selectedStrategyCode,
+          intakeMode: finalIntakeMode,
           strategyParams: JSON.parse(JSON.stringify(currentParams)),
           paramDiffs: diffs,
           paramOverrides: diffs.length > 0 ? diffs : null,
-          accountId: accountMode === "existing" ? accSelect.value : "acct-gj",
+          accountId: srcInstForClone ? srcInstForClone.accountId : "acct-gj",
           status: "RUNNING",
           createdDate: "2026-11-28",
           baselineDate: "2026-11-27",
@@ -761,6 +875,9 @@
           unlinkedFills: []
         };
 
+        if (srcInstForClone && document.getElementById("archive-source-after-clone")?.checked) {
+          srcInstForClone.status = "ARCHIVED";
+        }
         state.instances.push(newInst);
         state.activeInstanceId = newId;
         writeState(state);

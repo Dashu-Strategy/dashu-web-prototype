@@ -660,8 +660,9 @@ cash_summary:
               <td>${inst.baselineDate}</td>
               <td><span class="badge ${isArchived ? 'badge-gray' : 'badge-ready'}">${isArchived ? '已归档' : '运行中'}</span></td>
               <td>
-                <div style="display:flex;gap:6px;">
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
                   <button type="button" class="button button-sm button-secondary btn-switch" data-id="${inst.id}">设为当前</button>
+                  ${!isArchived ? `<button type="button" class="button button-sm button-secondary btn-clone" data-id="${inst.id}">克隆</button>` : ''}
                   <button type="button" class="button button-sm button-secondary btn-rename" data-id="${inst.id}">改名</button>
                   ${!isArchived ? `<button type="button" class="button button-sm button-secondary btn-archive" data-id="${inst.id}">归档</button>` : ''}
                   ${isArchived ? `<button type="button" class="button button-sm button-danger btn-delete" data-id="${inst.id}">删除</button>` : ''}
@@ -695,6 +696,7 @@ cash_summary:
               </div>
               <div class="m-card-actions">
                 <button type="button" class="button button-sm button-primary btn-switch" data-id="${inst.id}">设为当前</button>
+                ${!isArchived ? `<button type="button" class="button button-sm button-secondary btn-clone" data-id="${inst.id}">克隆</button>` : ''}
                 <button type="button" class="button button-sm button-secondary btn-rename" data-id="${inst.id}">改名</button>
                 ${!isArchived ? `<button type="button" class="button button-sm button-secondary btn-archive" data-id="${inst.id}">归档</button>` : ''}
                 ${isArchived ? `<button type="button" class="button button-sm button-danger btn-delete" data-id="${inst.id}">删除</button>` : ''}
@@ -707,6 +709,10 @@ cash_summary:
           state.activeInstanceId = b.dataset.id;
           writeState(state);
           location.href = `home.html?style=${window.DashuApp.style}&instance=${b.dataset.id}`;
+        }));
+
+        instPane.querySelectorAll(".btn-clone").forEach(b => b.addEventListener("click", () => {
+          location.href = `setup.html?style=${window.DashuApp.style}&clone_from=${encodeURIComponent(b.dataset.id)}`;
         }));
 
         instPane.querySelectorAll(".btn-rename").forEach(b => b.addEventListener("click", () => {
