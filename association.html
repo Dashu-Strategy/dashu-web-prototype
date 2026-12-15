@@ -192,7 +192,7 @@
       <!-- 通道 1：上传券商交割单原件 -->
       <div id="intake-pane-original" role="tabpanel" aria-labelledby="intake-tab-original">
         <div class="intake-helper-bar">
-          <span><strong>直接上传券商原件</strong> · 支持自动识别内置国金格式与你的私有自定义配置</span>
+          <span><strong>直接上传券商原件</strong> · 请选择内置国金格式或您的私有自定义解析格式</span>
           <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
             <a class="button button-sm button-secondary" href="instances.html#parsers" id="manage-parsers-link">管理/新增自定义格式 ↗</a>
           </div>
@@ -203,10 +203,9 @@
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
               <label for="statement-parser-select" style="font-size:12px;font-weight:600;color:var(--muted);margin:0;">解析格式</label>
               <select id="statement-parser-select" style="height:32px;padding:0 10px;border:1px solid var(--line);border-radius:7px;font-size:12px;background:#fff;color:var(--ink);min-width:260px;max-width:100%;">
-                <option value="auto">自动识别（内置 + 我的已启用配置）</option>
-                <option value="builtin:guojin">国金证券 · 综合对账单（内置 L3）</option>
-                <option value="custom:huatai-l1">华泰证券-纯流水（我的自定义 · L1 纯流水）</option>
-                <option value="custom:cmb-l2">招商证券-交割单（我的自定义 · L2 含余额）</option>
+                <option value="builtin:guojin">内置 · 国金证券对账单 (L3)</option>
+                <option value="custom:huatai-l1">自定义 · 华泰证券-纯流水 (L1_LEDGER_ONLY)</option>
+                <option value="custom:cmb-l2">自定义 · 招商证券-交割单 (L2_LEDGER_WITH_BALANCE)</option>
               </select>
             </div>
             <div class="intake-file-drop">
