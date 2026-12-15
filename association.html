@@ -203,7 +203,8 @@
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
               <label for="statement-parser-select" style="font-size:12px;font-weight:600;color:var(--muted);margin:0;">解析格式</label>
               <select id="statement-parser-select" style="height:32px;padding:0 10px;border:1px solid var(--line);border-radius:7px;font-size:12px;background:#fff;color:var(--ink);min-width:260px;max-width:100%;">
-                <option value="builtin:guojin">内置 · 国金证券对账单 (L3)</option>
+                <option value="guojin.statement-ooxml.v1">内置 · 国金证券-客服导出单表 (L3)</option>
+                <option value="guojin.statement-multisheet.v1">内置 · 国金证券-客户端多表 (L3)</option>
                 <option value="custom:huatai-l1">自定义 · 华泰证券-纯流水 (L1_LEDGER_ONLY)</option>
                 <option value="custom:cmb-l2">自定义 · 招商证券-交割单 (L2_LEDGER_WITH_BALANCE)</option>
               </select>
@@ -1153,12 +1154,15 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         e.preventDefault();
         const files = Array.from(fileInput.files);
         const fileName = files.length > 0 ? files.map(f => f.name).join(", ") : "20261128_国金证券交割单.xlsx";
-        const selectedVal = parserSelect ? parserSelect.value : "auto";
+        const selectedVal = parserSelect ? parserSelect.value : "guojin.statement-ooxml.v1";
+        const selectedLabel = parserSelect && parserSelect.selectedIndex >= 0
+          ? parserSelect.options[parserSelect.selectedIndex].textContent.trim()
+          : "内置 · 国金证券-客服导出单表 (L3)";
         const isCustomL1 = selectedVal === "custom:huatai-l1";
         openStatementPreview({
           ...window.DashuApp.SAMPLE_PARSED_STATEMENT,
           fileName,
-          parserSourceLabel: isCustomL1 ? "解析器：我的自定义 · 华泰证券-纯流水 (L1)" : "解析器：内置 · 国金综合对账单 (L3)",
+          parserSourceLabel: `解析器：${selectedLabel}`,
           replayModeLabel: isCustomL1 ? "推进模式：纯流水推导 (REPLAYED_FROM_LEDGER_ONLY)" : "推进模式：综合对账 (RECONCILED)"
         });
       });
