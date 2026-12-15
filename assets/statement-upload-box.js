@@ -91,10 +91,9 @@
               <span class="stmt-dropzone-hint">或将文件直接拖拽至此（支持 .csv / .xls / .xlsx / .tsv / .txt）</span>
             </div>
             <div class="stmt-demo-strip">
-              <button type="button" class="button button-sm button-secondary button-demo" data-demo-preset="unique">演示：识别成功</button>
+              <button type="button" class="button button-sm button-secondary button-demo" data-demo-preset="unique">演示：识别成功（含多格式）</button>
               <button type="button" class="button button-sm button-secondary button-demo" data-demo-preset="multi">演示：多匹配需指定</button>
               <button type="button" class="button button-sm button-secondary button-demo" data-demo-preset="failed">演示：识别失败</button>
-              <button type="button" class="button button-sm button-secondary button-demo" data-demo-preset="mixed">演示：混入多种格式</button>
             </div>
           </div>
 
@@ -119,11 +118,6 @@
             </div>
           </div>
 
-          <div class="callout callout-warn stmt-batch-alert" id="${prefix}-mixed-alert" hidden>
-            <span class="callout-icon">!</span>
-            <div id="${prefix}-mixed-alert-text">单次仅支持导入同一种格式，请移除不同格式的文件后分批导入。</div>
-          </div>
-
           <div class="callout callout-danger stmt-batch-alert" id="${prefix}-failed-alert" hidden>
             <span class="callout-icon">✕</span>
             <div>
@@ -140,7 +134,7 @@
         </div>
         ` : `
         <div class="stmt-upload-footer stmt-upload-footer-compact">
-          <span class="stmt-upload-status" id="${prefix}-status-text">请先选择或拖入券商交易流水文件；进入下一步前需确保所有文件识别成功且格式一致</span>
+          <span class="stmt-upload-status" id="${prefix}-status-text">请先选择或拖入券商交易流水文件；进入下一步前需确保所有文件均已识别适用解析器</span>
         </div>
         `}
       </div>
@@ -153,8 +147,6 @@
     const countLabel = container.querySelector(`#${prefix}-count-label`);
     const clearBtn = container.querySelector(`#${prefix}-clear-btn`);
     const tbody = container.querySelector(`#${prefix}-tbody`);
-    const mixedAlert = container.querySelector(`#${prefix}-mixed-alert`);
-    const mixedAlertText = container.querySelector(`#${prefix}-mixed-alert-text`);
     const failedAlert = container.querySelector(`#${prefix}-failed-alert`);
     const statusText = container.querySelector(`#${prefix}-status-text`);
     const submitBtn = container.querySelector(`#${prefix}-submit-btn`);
@@ -169,9 +161,9 @@
       const unresolvedMulti = items.filter(it => it.status === "multi" && !it.selectedParserId).length;
       const resolvedIds = items.map(it => it.selectedParserId).filter(Boolean);
       const uniqueIds = Array.from(new Set(resolvedIds));
-      const isMixed = failed === 0 && unresolvedMulti === 0 && detecting === 0 && uniqueIds.length > 1;
-      const ready = total > 0 && detecting === 0 && failed === 0 && unresolvedMulti === 0 && uniqueIds.length === 1;
-      const resolvedParser = ready ? PARSER_CATALOG[uniqueIds[0]] : null;
+      const ready = total > 0 && detecting === 0 && failed === 0 && unresolvedMulti === 0;
+      const resolvedParsers = uniqueIds.map(id => PARSER_CATALOG[id]).filter(Boolean);
+      const resolvedParser = resolvedParsers.length === 1 ? resolvedParsers[0] : null;
       return {
         items: items.slice(),
         total,
@@ -179,10 +171,10 @@
         failed,
         unresolvedMulti,
         uniqueIds,
-        isMixed,
         ready,
         resolvedParserId: resolvedParser ? resolvedParser.id : "",
-        resolvedParser
+        resolvedParser,
+        resolvedParsers
       };
     }
 
@@ -229,26 +221,22 @@
         `;
       }).join("");
 
-      mixedAlert.hidden = !st.isMixed;
-      if (st.isMixed) {
-        mixedAlertText.textContent = `单次仅支持导入同一种格式（当前识别出 ${st.uniqueIds.length} 种不同格式），请移除不同格式的文件后分批导入。`;
-      }
       failedAlert.hidden = st.failed === 0;
 
       if (st.total === 0) {
         statusText.textContent = showSubmitButton
           ? "请先选择或拖入券商交易流水文件"
-          : "请先选择或拖入券商交易流水文件；进入下一步前需确保所有文件识别成功且格式一致";
+          : "请先选择或拖入券商交易流水文件；进入下一步前需确保所有文件均已识别适用解析器";
       } else if (st.detecting > 0) {
         statusText.textContent = `正在识别 ${st.detecting} 份文件…`;
       } else if (st.failed > 0) {
         statusText.textContent = `有 ${st.failed} 份文件识别失败，请移除或新增自定义格式`;
       } else if (st.unresolvedMulti > 0) {
         statusText.textContent = `有 ${st.unresolvedMulti} 份文件匹配到多个解析器，请在列表中指定`;
-      } else if (st.isMixed) {
-        statusText.textContent = `检测到 ${st.uniqueIds.length} 种格式混传，请移除不同格式文件`;
       } else if (st.ready) {
-        statusText.textContent = `✓ 已就绪：${st.total} 份文件将使用「${st.resolvedParser.label}」解析`;
+        statusText.textContent = st.resolvedParsers.length === 1
+          ? `✓ 已就绪：${st.total} 份文件将使用「${st.resolvedParsers[0].label}」解析`
+          : `✓ 已就绪：${st.total} 份文件将按各自识别的 ${st.resolvedParsers.length} 种解析器依次解析`;
       }
 
       if (submitBtn) {
@@ -363,7 +351,7 @@
         if (preset === "unique") {
           addEntries([
             { name: "张哲（2020-2023）.xls", size: 223410, forcedMatches: ["guojin.statement-ooxml.v1"] },
-            { name: "张哲（2024-2026）.xls", size: 318920, forcedMatches: ["guojin.statement-ooxml.v1"] }
+            { name: "张哲_20261105_客户普通账户对账单.xls", size: 168400, forcedMatches: ["guojin.statement-multisheet.v1"] }
           ]);
         } else if (preset === "multi") {
           addEntries([
@@ -377,11 +365,6 @@
           addEntries([
             { name: "张哲（2020-2023）.xls", size: 223410, forcedMatches: ["guojin.statement-ooxml.v1"] },
             { name: "中信证券_2026历史成交.csv", size: 48200, forcedMatches: [] }
-          ]);
-        } else if (preset === "mixed") {
-          addEntries([
-            { name: "张哲（2020-2023）.xls", size: 223410, forcedMatches: ["guojin.statement-ooxml.v1"] },
-            { name: "张哲_20261105_客户普通账户对账单.xls", size: 168400, forcedMatches: ["guojin.statement-multisheet.v1"] }
           ]);
         }
       });

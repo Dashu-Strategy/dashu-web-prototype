@@ -988,11 +988,14 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         submitLabel: "解析并预览",
         onSubmit: (st) => {
           const fileName = st.items.map(it => it.name).join(", ");
-          const parser = st.resolvedParser;
+          const parserLabel = st.resolvedParsers.length === 1
+            ? st.resolvedParsers[0].label
+            : st.resolvedParsers.map(p => p.label).join(" + ");
+          const parser = st.resolvedParser || st.resolvedParsers[0];
           openStatementPreview({
             ...window.DashuApp.SAMPLE_PARSED_STATEMENT,
             fileName,
-            parserSourceLabel: `解析器：${parser ? parser.label : "内置 · 国金证券-客服导出单表 (L3)"}`,
+            parserSourceLabel: `解析器：${parserLabel || "内置 · 国金证券-客服导出单表 (L3)"}`,
             replayModeLabel: parser ? parser.replayModeLabel : "推进模式：综合对账 (RECONCILED)"
           });
         }
