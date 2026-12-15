@@ -1168,7 +1168,9 @@ cash_summary:
           format: "YAML",
           active: true,
           verifiedAt: "2026-12-10 14:20",
-          referenced: true
+          referenced: true,
+          lastSampleName: "华泰历史成交_2026.csv",
+          lastSampleSize: 42810
         },
         {
           id: "parser-cmb-l2",
@@ -1178,7 +1180,9 @@ cash_summary:
           format: "YAML",
           active: true,
           verifiedAt: "2026-12-11 09:15",
-          referenced: false
+          referenced: false,
+          lastSampleName: "招商交割单_2026.xls",
+          lastSampleSize: 76393
         }
       ];
 
@@ -1328,6 +1332,11 @@ cash_summary:
             const tag = sourceLabel ? `（${sourceLabel}）` : "";
             pvSampleSelected.textContent = `已选择：${selectedSampleFile.name} · ${formatFileSize(selectedSampleFile.size)}${tag}`;
             pvSampleSelected.style.color = "var(--green)";
+            lastVerifyPassed = false;
+            pvSaveBtn.disabled = true;
+          } else if (editingParserItem?.lastSampleName) {
+            pvSampleSelected.textContent = `已保留上次样本：${editingParserItem.lastSampleName} · ${formatFileSize(editingParserItem.lastSampleSize)}（可直接复用，或重新选择/粘贴覆盖）`;
+            pvSampleSelected.style.color = "var(--green)";
           } else {
             pvSampleSelected.textContent = "未选择样本文件";
             pvSampleSelected.style.color = "var(--ink)";
@@ -1335,6 +1344,11 @@ cash_summary:
         }
         if (pvSampleClearBtn) pvSampleClearBtn.hidden = !selectedSampleFile;
       }
+
+      document.getElementById("parser-config-text")?.addEventListener("input", () => {
+        lastVerifyPassed = false;
+        pvSaveBtn.disabled = true;
+      });
 
       document.getElementById("btn-pick-sample-file")?.addEventListener("click", (e) => {
         e.stopPropagation();
@@ -1372,15 +1386,17 @@ cash_summary:
 
       function openParserVerifyModal(item = null) {
         editingParserItem = item;
-        lastVerifyPassed = false;
-        pvSaveBtn.disabled = true;
-        pvResults.hidden = true;
+        const hasSavedSample = Boolean(item?.lastSampleName);
+        lastVerifyPassed = hasSavedSample;
+        pvSaveBtn.disabled = !hasSavedSample;
+        pvResults.hidden = !hasSavedSample;
         document.getElementById("pv-diag-copied").hidden = true;
         setParserConfigMode("paste");
         const cfgTextEl = document.getElementById("parser-config-text");
-        if (cfgTextEl) cfgTextEl.value = "";
+        if (cfgTextEl) cfgTextEl.value = item ? `schema: broker-account.declarative-parser.v1\nmeta:\n  display_name: "${item.name}"` : "";
         if (pvSampleInput) pvSampleInput.value = "";
         setSelectedSampleFile(null);
+        if (hasSavedSample) renderVerifyOutcome(true);
         pvNameInput.value = item ? item.name : "华泰证券-纯流水";
         document.getElementById("parser-verify-title").textContent = item ? `更新券商格式：${item.name}` : "新增券商格式 · 在线试解析与账务自检";
         pvDialog?.showModal();
