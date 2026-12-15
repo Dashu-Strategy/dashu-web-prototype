@@ -1486,6 +1486,10 @@ cash_summary:
         const name = pvNameInput.value.trim() || "自定义券商格式";
         if (editingParserItem) {
           editingParserItem.name = name;
+          if (selectedSampleFile) {
+            editingParserItem.lastSampleName = selectedSampleFile.name;
+            editingParserItem.lastSampleSize = selectedSampleFile.size;
+          }
           editingParserItem.verifiedAt = "刚刚（已重新验证）";
           showParsersFeedback(`已更新并启用「${name}」。`);
         } else {
@@ -1497,7 +1501,9 @@ cash_summary:
             format: document.getElementById("parser-format-select")?.value.toUpperCase() || "YAML",
             active: true,
             verifiedAt: "刚刚（试解析通过）",
-            referenced: false
+            referenced: false,
+            lastSampleName: selectedSampleFile?.name || "新上传样本.xls",
+            lastSampleSize: selectedSampleFile?.size || 76393
           });
           showParsersFeedback(`已保存并启用新格式「${name}」，可在账单上传页直接选用。`);
         }
