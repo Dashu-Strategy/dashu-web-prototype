@@ -407,6 +407,17 @@ cash_summary:
         <div id="pv-business-coverage-list" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;"></div>
       </div>
 
+      <div id="parser-conflict-box" class="callout callout-danger" hidden style="margin-top:10px;">
+        <span class="callout-icon">!</span>
+        <div style="flex:1;">
+          <div id="parser-conflict-msg" style="margin-bottom:8px;">检测到重复的 parser_id，请选择处理方式：</div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="button button-sm button-primary" id="btn-conflict-overwrite">覆盖已有配置</button>
+            <button type="button" class="button button-sm button-secondary" id="btn-conflict-rename">自动更改 ID 并新建</button>
+          </div>
+        </div>
+      </div>
+
       <div class="modal-actions" style="margin-top:12px;">
         <button type="button" class="button button-secondary" id="btn-cancel-parser-verify">取消</button>
         <button type="button" class="button button-primary" id="btn-save-parser-config" disabled>保存并启用</button>
@@ -1163,6 +1174,7 @@ cash_summary:
         {
           id: "parser-huatai-l1",
           name: "华泰证券-纯流水",
+          parserId: "custom.huatai.v1",
           level: "L1_LEDGER_ONLY",
           levelLabel: "L1 纯流水",
           format: "YAML",
@@ -1175,6 +1187,7 @@ cash_summary:
         {
           id: "parser-cmb-l2",
           name: "招商证券-交割单",
+          parserId: "custom.cmb.v1",
           level: "L2_LEDGER_WITH_BALANCE",
           levelLabel: "L2 含余额",
           format: "YAML",
@@ -1203,7 +1216,7 @@ cash_summary:
         if (parsersTbody) {
           parsersTbody.innerHTML = userParsers.map(p => `
             <tr>
-              <td><strong>${p.name}</strong>${p.referenced ? ' <small style="color:var(--muted);">(已有导入引用)</small>' : ''}</td>
+              <td><strong>${p.name}</strong>${p.referenced ? ' <small style="color:var(--muted);">(已有导入引用)</small>' : ''}<br><code style="font-size:11.5px;color:var(--muted);">${p.parserId || p.id}</code></td>
               <td><span class="badge badge-strat">${p.levelLabel}</span></td>
               <td><code>${p.format}</code></td>
               <td><span class="badge ${p.active ? 'badge-ready' : 'badge-gray'}">${p.active ? '已启用' : '已停用'}</span></td>
@@ -1391,6 +1404,8 @@ cash_summary:
         pvSaveBtn.disabled = !hasSavedSample;
         pvResults.hidden = !hasSavedSample;
         document.getElementById("pv-diag-copied").hidden = true;
+        const conflictBoxEl = document.getElementById("parser-conflict-box");
+        if (conflictBoxEl) conflictBoxEl.hidden = true;
         setParserConfigMode("paste");
         const cfgTextEl = document.getElementById("parser-config-text");
         if (cfgTextEl) cfgTextEl.value = item ? `schema: broker-account.declarative-parser.v1\nmeta:\n  display_name: "${item.name}"` : "";
@@ -1481,9 +1496,36 @@ cash_summary:
         }
         document.getElementById("pv-diag-copied").hidden = false;
       });
-      pvSaveBtn?.addEventListener("click", () => {
+      const pvConflictBox = document.getElementById("parser-conflict-box");
+      const pvConflictMsg = document.getElementById("parser-conflict-msg");
+      let pendingConflictItem = null;
+      let pendingConflictParserId = "";
+
+      function extractParserIdFromConfig() {
+        const txt = document.getElementById("parser-config-text")?.value || "";
+        const m = txt.match(/parser_id\s*:\s*["']?([A-Za-z0-9._-]+)["']?/);
+        return m ? m[1] : "custom.huatai.v1";
+      }
+
+      function nextUniqueParserId(baseId) {
+        const used = new Set(userParsers.map(p => p.parserId || p.id));
+        const m = baseId.match(/^(.*?\.v)(\d+)$/);
+        if (m) {
+          let n = Number(m[2]) + 1;
+          while (used.has(`${m[1]}${n}`)) n += 1;
+          return `${m[1]}${n}`;
+        }
+        let n = 2;
+        while (used.has(`${baseId}.v${n}`)) n += 1;
+        return `${baseId}.v${n}`;
+      }
+
+      function commitParserSave(resolution = "") {
         if (!lastVerifyPassed) return;
         const name = pvNameInput.value.trim() || "自定义券商格式";
+        const parsedId = extractParserIdFromConfig();
+        if (pvConflictBox) pvConflictBox.hidden = true;
+
         if (editingParserItem) {
           editingParserItem.name = name;
           if (selectedSampleFile) {
@@ -1493,23 +1535,53 @@ cash_summary:
           editingParserItem.verifiedAt = "刚刚（已重新验证）";
           showParsersFeedback(`已更新并启用「${name}」。`);
         } else {
-          userParsers.unshift({
-            id: "parser-" + Date.now(),
-            name,
-            level: "L2_LEDGER_WITH_BALANCE",
-            levelLabel: "L2 含余额",
-            format: document.getElementById("parser-format-select")?.value.toUpperCase() || "YAML",
-            active: true,
-            verifiedAt: "刚刚（试解析通过）",
-            referenced: false,
-            lastSampleName: selectedSampleFile?.name || "新上传样本.xls",
-            lastSampleSize: selectedSampleFile?.size || 76393
-          });
-          showParsersFeedback(`已保存并启用新格式「${name}」，可在账单上传页直接选用。`);
+          const existing = userParsers.find(p => (p.parserId || p.id) === parsedId);
+          if (existing && !resolution) {
+            pendingConflictItem = existing;
+            pendingConflictParserId = parsedId;
+            if (pvConflictMsg) {
+              pvConflictMsg.textContent = `您已保存过 parser_id=${parsedId}（当前名称：「${existing.name}」），请选择覆盖已有配置或自动更改 ID 新建：`;
+            }
+            if (pvConflictBox) pvConflictBox.hidden = false;
+            return;
+          }
+          if (existing && resolution === "overwrite") {
+            existing.name = name;
+            if (selectedSampleFile) {
+              existing.lastSampleName = selectedSampleFile.name;
+              existing.lastSampleSize = selectedSampleFile.size;
+            }
+            existing.verifiedAt = "刚刚（覆盖更新）";
+            showParsersFeedback(`已覆盖更新券商格式「${name}」（${parsedId}）。`);
+          } else {
+            const finalId = existing && resolution === "rename" ? nextUniqueParserId(parsedId) : parsedId;
+            userParsers.unshift({
+              id: "parser-" + Date.now(),
+              parserId: finalId,
+              name,
+              level: "L2_LEDGER_WITH_BALANCE",
+              levelLabel: "L2 含余额",
+              format: document.getElementById("parser-format-select")?.value.toUpperCase() || "YAML",
+              active: true,
+              verifiedAt: "刚刚（试解析通过）",
+              referenced: false,
+              lastSampleName: selectedSampleFile?.name || "新上传样本.xls",
+              lastSampleSize: selectedSampleFile?.size || 76393
+            });
+            showParsersFeedback(
+              resolution === "rename"
+                ? `已自动更改 ID 为 ${finalId} 并新建券商格式「${name}」。`
+                : `已保存并启用新格式「${name}」，可在账单上传页直接选用。`
+            );
+          }
         }
         renderParsers();
         pvDialog?.close();
-      });
+      }
+
+      pvSaveBtn?.addEventListener("click", () => commitParserSave(""));
+      document.getElementById("btn-conflict-overwrite")?.addEventListener("click", () => commitParserSave("overwrite"));
+      document.getElementById("btn-conflict-rename")?.addEventListener("click", () => commitParserSave("rename"));
 
       renderParsers();
     });
