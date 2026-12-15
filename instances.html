@@ -295,7 +295,7 @@ cash_summary:
       <div class="modal-header-row">
         <div>
           <h2 id="parser-verify-title">新增券商格式 · 在线试解析与账务自检</h2>
-          <p id="parser-verify-subtitle">必须上传配置与 1 份交割单样本并通过 4 项验证后，才可保存并启用。</p>
+          <p id="parser-verify-subtitle">支持直接粘贴 AI 输出的 YAML/JSON 配置内容或上传配置文件，搭配 1 份交割单样本通过 4 项验证后即可保存启用。</p>
         </div>
         <button type="button" class="modal-close-btn" id="close-parser-verify-btn" aria-label="关闭配置验证弹窗">✕</button>
       </div>
@@ -314,15 +314,25 @@ cash_summary:
         </div>
       </div>
 
-      <div class="form-grid-2" style="margin-bottom:10px;">
-        <div class="form-group">
-          <label for="parser-config-file">1. 上传声明式配置文件</label>
+      <div class="form-group" style="margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+          <label for="parser-config-text" style="margin:0;">1. 声明式配置（必填）</label>
+          <div style="display:inline-flex;gap:6px;" role="tablist" aria-label="配置录入方式">
+            <button type="button" class="button button-sm button-primary" id="btn-cfg-mode-paste" aria-pressed="true">粘贴配置内容</button>
+            <button type="button" class="button button-sm button-secondary" id="btn-cfg-mode-file" aria-pressed="false">上传配置文件</button>
+          </div>
+        </div>
+        <div id="parser-config-paste-wrap">
+          <textarea id="parser-config-text" rows="7" placeholder="直接粘贴 AI 输出的 YAML / JSON 配置内容（支持自动识别并去除 ```yaml 代码围栏）…" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid var(--line);border-radius:8px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;line-height:1.45;resize:vertical;"></textarea>
+        </div>
+        <div id="parser-config-file-wrap" hidden>
           <input id="parser-config-file" type="file" accept=".yaml,.yml,.json">
         </div>
-        <div class="form-group">
-          <label for="parser-sample-file">2. 上传交割单样本（必填）</label>
-          <input id="parser-sample-file" type="file" accept=".csv,.xls,.xlsx,.tsv,.txt">
-        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:10px;">
+        <label for="parser-sample-file">2. 上传交割单样本（必填）</label>
+        <input id="parser-sample-file" type="file" accept=".csv,.xls,.xlsx,.tsv,.txt">
       </div>
 
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
@@ -1266,6 +1276,27 @@ cash_summary:
       const pvNameInput = document.getElementById("parser-name-input");
       let editingParserItem = null;
       let lastVerifyPassed = false;
+      let parserConfigMode = "paste";
+
+      function setParserConfigMode(mode) {
+        parserConfigMode = mode === "file" ? "file" : "paste";
+        const pasteWrap = document.getElementById("parser-config-paste-wrap");
+        const fileWrap = document.getElementById("parser-config-file-wrap");
+        const btnPaste = document.getElementById("btn-cfg-mode-paste");
+        const btnFile = document.getElementById("btn-cfg-mode-file");
+        if (pasteWrap) pasteWrap.hidden = parserConfigMode !== "paste";
+        if (fileWrap) fileWrap.hidden = parserConfigMode !== "file";
+        if (btnPaste) {
+          btnPaste.className = `button button-sm ${parserConfigMode === "paste" ? "button-primary" : "button-secondary"}`;
+          btnPaste.setAttribute("aria-pressed", String(parserConfigMode === "paste"));
+        }
+        if (btnFile) {
+          btnFile.className = `button button-sm ${parserConfigMode === "file" ? "button-primary" : "button-secondary"}`;
+          btnFile.setAttribute("aria-pressed", String(parserConfigMode === "file"));
+        }
+      }
+      document.getElementById("btn-cfg-mode-paste")?.addEventListener("click", () => setParserConfigMode("paste"));
+      document.getElementById("btn-cfg-mode-file")?.addEventListener("click", () => setParserConfigMode("file"));
 
       function openParserVerifyModal(item = null) {
         editingParserItem = item;
@@ -1273,6 +1304,9 @@ cash_summary:
         pvSaveBtn.disabled = true;
         pvResults.hidden = true;
         document.getElementById("pv-diag-copied").hidden = true;
+        setParserConfigMode("paste");
+        const cfgTextEl = document.getElementById("parser-config-text");
+        if (cfgTextEl) cfgTextEl.value = "";
         pvNameInput.value = item ? item.name : "华泰证券-纯流水";
         document.getElementById("parser-verify-title").textContent = item ? `更新券商格式：${item.name}` : "新增券商格式 · 在线试解析与账务自检";
         pvDialog?.showModal();
