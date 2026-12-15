@@ -189,41 +189,9 @@
         <button type="button" id="intake-tab-aicsv" role="tab" aria-selected="false" aria-controls="intake-pane-aicsv">上传标准CSV交易流水</button>
       </div>
 
-      <!-- 通道 1：上传券商交割单原件 -->
+      <!-- 通道 1：上传券商交割单原件（全站统一上传与自动识别组件） -->
       <div id="intake-pane-original" role="tabpanel" aria-labelledby="intake-tab-original">
-        <div class="intake-helper-bar">
-          <span><strong>直接上传券商原件</strong> · 请选择内置国金格式或您的私有自定义解析格式</span>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-            <a class="button button-sm button-secondary" href="instances.html#parsers" id="manage-parsers-link">管理/新增自定义格式 ↗</a>
-          </div>
-        </div>
-
-        <form id="upload-statement-form">
-          <div class="intake-input-stage">
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-              <label for="statement-parser-select" style="font-size:12px;font-weight:600;color:var(--muted);margin:0;">解析格式</label>
-              <select id="statement-parser-select" style="height:32px;padding:0 10px;border:1px solid var(--line);border-radius:7px;font-size:12px;background:#fff;color:var(--ink);min-width:260px;max-width:100%;">
-                <option value="guojin.statement-ooxml.v1">内置 · 国金证券-客服导出单表 (L3)</option>
-                <option value="guojin.statement-multisheet.v1">内置 · 国金证券-客户端多表 (L3)</option>
-                <option value="custom:huatai-l1">自定义 · 华泰证券-纯流水 (L1_LEDGER_ONLY)</option>
-                <option value="custom:cmb-l2">自定义 · 招商证券-交割单 (L2_LEDGER_WITH_BALANCE)</option>
-              </select>
-            </div>
-            <div class="intake-file-drop">
-              <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;">
-                <label for="statement-file-input" class="button button-secondary" style="margin:0;">
-                  <span>选择交割单文件 (支持多选)</span>
-                  <input type="file" id="statement-file-input" accept=".csv,.xls,.xlsx,.tsv,.txt" multiple style="display:none;">
-                </label>
-                <span id="file-chosen-text" style="font-size:12px;color:var(--muted);">未选择新文件（支持 .csv / .xls / .xlsx / .tsv）</span>
-              </div>
-              <div id="file-chosen-chips" class="file-chip-list" hidden></div>
-            </div>
-          </div>
-          <div class="intake-footer-bar" style="justify-content:flex-end;">
-            <button type="submit" class="button button-primary" id="submit-upload-btn" disabled>解析并预览</button>
-          </div>
-        </form>
+        <div id="assoc-statement-upload-mount"></div>
       </div>
 
       <!-- 通道 2：AI 转换为标准 CSV（粘贴或上传） -->
@@ -610,6 +578,7 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
   </main>
 
   <script src="assets/prototype.js"></script>
+  <script src="assets/statement-upload-box.js"></script>
   <script>
     document.addEventListener("DOMContentLoaded", () => {
       const { currentInstance, state, writeState, query } = window.DashuApp;
@@ -646,12 +615,7 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
       }
       syncBlockedUI();
 
-      // 2. 账单上传与解析预览确认流
-      const fileInput = document.getElementById("statement-file-input");
-      const fileText = document.getElementById("file-chosen-text");
-      const fileChips = document.getElementById("file-chosen-chips");
-      const submitUploadBtn = document.getElementById("submit-upload-btn");
-      const parserSelect = document.getElementById("statement-parser-select");
+      // 2. 账单上传与解析预览确认流（复用全站统一 StatementUploadBox）
       const demoPreviewBtn = document.getElementById("demo-preview-statement-btn");
       const demoUnknownEventBtn = document.getElementById("demo-unknown-event-btn");
       const previewDialog = document.getElementById("statement-preview-dialog");
@@ -1018,33 +982,19 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
 
       let currentParsedData = null;
 
-      function formatFileSize(bytes) {
-        if (!bytes) return "";
-        if (bytes < 1024) return `${bytes} B`;
-        if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-      }
-
-      fileInput.addEventListener("change", () => {
-        const files = Array.from(fileInput.files || []);
-        if (files.length > 0) {
-          fileText.textContent = `已选 ${files.length} 个文件`;
-          if (fileChips) {
-            fileChips.innerHTML = files.map(f => {
-              const sizeStr = formatFileSize(f.size);
-              const safeName = f.name.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-              return `<span class="file-chip" title="${safeName}"><span aria-hidden="true">📄</span><span class="file-chip-name">${safeName}</span>${sizeStr ? `<span class="file-chip-size">${sizeStr}</span>` : ""}</span>`;
-            }).join("");
-            fileChips.hidden = false;
-          }
-          submitUploadBtn.disabled = false;
-        } else {
-          fileText.textContent = "未选择新文件（支持 .csv / .xls / .xlsx / .tsv）";
-          if (fileChips) {
-            fileChips.innerHTML = "";
-            fileChips.hidden = true;
-          }
-          submitUploadBtn.disabled = true;
+      window.DashuStatementUploadBox?.mount(document.getElementById("assoc-statement-upload-mount"), {
+        idPrefix: "assoc-upload",
+        showSubmitButton: true,
+        submitLabel: "解析并预览",
+        onSubmit: (st) => {
+          const fileName = st.items.map(it => it.name).join(", ");
+          const parser = st.resolvedParser;
+          openStatementPreview({
+            ...window.DashuApp.SAMPLE_PARSED_STATEMENT,
+            fileName,
+            parserSourceLabel: `解析器：${parser ? parser.label : "内置 · 国金证券-客服导出单表 (L3)"}`,
+            replayModeLabel: parser ? parser.replayModeLabel : "推进模式：综合对账 (RECONCILED)"
+          });
         }
       });
 
@@ -1150,22 +1100,7 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         });
       });
 
-      document.getElementById("upload-statement-form").addEventListener("submit", (e) => {
-        e.preventDefault();
-        const files = Array.from(fileInput.files);
-        const fileName = files.length > 0 ? files.map(f => f.name).join(", ") : "20261128_国金证券交割单.xlsx";
-        const selectedVal = parserSelect ? parserSelect.value : "guojin.statement-ooxml.v1";
-        const selectedLabel = parserSelect && parserSelect.selectedIndex >= 0
-          ? parserSelect.options[parserSelect.selectedIndex].textContent.trim()
-          : "内置 · 国金证券-客服导出单表 (L3)";
-        const isCustomL1 = selectedVal === "custom:huatai-l1";
-        openStatementPreview({
-          ...window.DashuApp.SAMPLE_PARSED_STATEMENT,
-          fileName,
-          parserSourceLabel: `解析器：${selectedLabel}`,
-          replayModeLabel: isCustomL1 ? "推进模式：纯流水推导 (REPLAYED_FROM_LEDGER_ONLY)" : "推进模式：综合对账 (RECONCILED)"
-        });
-      });
+      // 通道 1 提交已由 StatementUploadBox.onSubmit 托管
 
       const closePreviewDialog = () => previewDialog.close();
       cancelPreviewBtn?.addEventListener("click", closePreviewDialog);

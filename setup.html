@@ -174,26 +174,9 @@
         </div>
       </div>
 
-      <!-- 模式 B：上传交割单 -->
-      <div id="mode-upload-box" style="padding:14px;background:var(--paper);border-radius:8px;margin-bottom:18px;" hidden>
-        <div class="form-group" style="margin-bottom:12px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
-            <label for="setup-parser-select" style="margin:0;">解析格式</label>
-            <a class="button button-sm button-secondary" href="instances.html#parsers" id="setup-manage-parsers-link">管理/新增自定义格式 ↗</a>
-          </div>
-          <select id="setup-parser-select" style="height:34px;padding:0 10px;border:1px solid var(--line);border-radius:7px;font-size:12.5px;background:#fff;color:var(--ink);width:100%;max-width:420px;">
-            <option value="guojin.statement-ooxml.v1">内置 · 国金证券-客服导出单表 (L3)</option>
-            <option value="guojin.statement-multisheet.v1">内置 · 国金证券-客户端多表 (L3)</option>
-            <option value="custom:huatai-l1">自定义 · 华泰证券-纯流水 (L1_LEDGER_ONLY)</option>
-            <option value="custom:cmb-l2">自定义 · 招商证券-交割单 (L2_LEDGER_WITH_BALANCE)</option>
-          </select>
-          <small>请按所上传文件的实际格式逐一选择对应解析器；多种格式请分批导入。</small>
-        </div>
-        <div class="form-group" style="margin-bottom:0;">
-          <label for="upload-files">选择券商对账单文件 (.csv / .xls / .xlsx / .tsv)</label>
-          <input type="file" id="upload-files" accept=".csv,.xls,.xlsx,.tsv,.txt" multiple>
-          <small id="upload-feedback">系统将使用所选解析格式解析文件并建立初始持仓</small>
-        </div>
+      <!-- 模式 B：上传交割单（全站统一上传与自动识别组件） -->
+      <div id="mode-upload-box" style="margin-bottom:18px;" hidden>
+        <div id="setup-statement-upload-mount"></div>
       </div>
 
       <!-- 模式 C：继承已有实例（克隆 / 复用） -->
@@ -334,6 +317,7 @@
   </dialog>
 
   <script src="assets/prototype.js"></script>
+  <script src="assets/statement-upload-box.js"></script>
   <script src="assets/strategy-evidence.js"></script>
   <script src="assets/param-guide.js"></script>
   <script>
@@ -773,11 +757,29 @@
         }
       }
 
+      const nextStep3Btn = document.getElementById("btn-next-step-3");
+      let setupUploadState = { ready: false, total: 0, resolvedParser: null };
+      function syncStep3NextBtn() {
+        if (!nextStep3Btn) return;
+        nextStep3Btn.disabled = accountMode === "upload" && !setupUploadState.ready;
+      }
+      const setupUploadBox = window.DashuStatementUploadBox?.mount(
+        document.getElementById("setup-statement-upload-mount"),
+        {
+          idPrefix: "setup-upload",
+          showSubmitButton: false,
+          onChange: (st) => {
+            setupUploadState = st;
+            syncStep3NextBtn();
+          }
+        }
+      );
+
       document.getElementById("btn-next-step-1").addEventListener("click", () => gotoStep(2));
       document.getElementById("btn-back-step-2").addEventListener("click", () => gotoStep(1));
       document.getElementById("btn-next-step-2").addEventListener("click", () => gotoStep(3));
       document.getElementById("btn-back-step-3").addEventListener("click", () => gotoStep(2));
-      document.getElementById("btn-next-step-3").addEventListener("click", () => gotoStep(4));
+      nextStep3Btn.addEventListener("click", () => gotoStep(4));
       document.getElementById("btn-back-step-4").addEventListener("click", () => gotoStep(3));
 
       // 模式切换
@@ -792,6 +794,7 @@
           uploadBox.hidden = accountMode !== "upload";
           existingBox.hidden = accountMode !== "existing";
           if (accountMode === "existing") syncCloneIntakeWarning();
+          syncStep3NextBtn();
         });
       });
 
