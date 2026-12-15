@@ -1335,7 +1335,7 @@ cash_summary:
             lastVerifyPassed = false;
             pvSaveBtn.disabled = true;
           } else if (editingParserItem?.lastSampleName) {
-            pvSampleSelected.textContent = `已保留上次样本：${editingParserItem.lastSampleName} · ${formatFileSize(editingParserItem.lastSampleSize)}（可直接复用，或重新选择/粘贴覆盖）`;
+            pvSampleSelected.textContent = `已上传：${editingParserItem.lastSampleName} · ${formatFileSize(editingParserItem.lastSampleSize)}`;
             pvSampleSelected.style.color = "var(--green)";
           } else {
             pvSampleSelected.textContent = "未选择样本文件";
