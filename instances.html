@@ -331,8 +331,18 @@ cash_summary:
       </div>
 
       <div class="form-group" style="margin-bottom:10px;">
-        <label for="parser-sample-file">2. 上传交割单样本（必填）</label>
-        <input id="parser-sample-file" type="file" accept=".csv,.xls,.xlsx,.tsv,.txt">
+        <label for="parser-sample-file">2. 上传交割单样本（必填 · 支持选文件 / 拖拽 / <code>Cmd+V</code> 粘贴文件）</label>
+        <div id="parser-sample-dropzone" tabindex="0" style="border:1.5px dashed var(--line);border-radius:8px;padding:12px 14px;background:var(--paper);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;cursor:pointer;transition:border-color 0.15s,background 0.15s;">
+          <div style="min-width:0;flex:1;">
+            <div id="parser-sample-selected" style="font-size:13px;font-weight:600;color:var(--ink);">未选择样本文件</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">点击选择文件、拖拽至此，或在 Finder 复制文件后按 <code>Cmd+V</code> / <code>Ctrl+V</code> 直接粘贴（支持 .csv / .xls / .xlsx / .tsv / .txt）</div>
+          </div>
+          <div style="display:inline-flex;gap:6px;align-items:center;">
+            <button type="button" class="button button-sm button-secondary" id="btn-pick-sample-file">选择文件</button>
+            <button type="button" class="button button-sm button-secondary" id="btn-clear-sample-file" hidden>清除</button>
+          </div>
+          <input id="parser-sample-file" type="file" accept=".csv,.xls,.xlsx,.tsv,.txt" style="display:none;">
+        </div>
       </div>
 
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
@@ -1298,6 +1308,68 @@ cash_summary:
       document.getElementById("btn-cfg-mode-paste")?.addEventListener("click", () => setParserConfigMode("paste"));
       document.getElementById("btn-cfg-mode-file")?.addEventListener("click", () => setParserConfigMode("file"));
 
+      const pvSampleInput = document.getElementById("parser-sample-file");
+      const pvSampleDropzone = document.getElementById("parser-sample-dropzone");
+      const pvSampleSelected = document.getElementById("parser-sample-selected");
+      const pvSampleClearBtn = document.getElementById("btn-clear-sample-file");
+      let selectedSampleFile = null;
+
+      function formatFileSize(bytes) {
+        if (!bytes && bytes !== 0) return "";
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+      }
+
+      function setSelectedSampleFile(file, sourceLabel = "") {
+        selectedSampleFile = file || null;
+        if (pvSampleSelected) {
+          if (selectedSampleFile) {
+            const tag = sourceLabel ? `（${sourceLabel}）` : "";
+            pvSampleSelected.textContent = `已选择：${selectedSampleFile.name} · ${formatFileSize(selectedSampleFile.size)}${tag}`;
+            pvSampleSelected.style.color = "var(--green)";
+          } else {
+            pvSampleSelected.textContent = "未选择样本文件";
+            pvSampleSelected.style.color = "var(--ink)";
+          }
+        }
+        if (pvSampleClearBtn) pvSampleClearBtn.hidden = !selectedSampleFile;
+      }
+
+      document.getElementById("btn-pick-sample-file")?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        pvSampleInput?.click();
+      });
+      pvSampleClearBtn?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (pvSampleInput) pvSampleInput.value = "";
+        setSelectedSampleFile(null);
+      });
+      pvSampleDropzone?.addEventListener("click", () => pvSampleInput?.click());
+      pvSampleInput?.addEventListener("change", (e) => {
+        setSelectedSampleFile(e.target.files?.[0] || null, "文件选择");
+      });
+      pvSampleDropzone?.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        pvSampleDropzone.style.borderColor = "var(--accent, #2563eb)";
+      });
+      pvSampleDropzone?.addEventListener("dragleave", () => {
+        pvSampleDropzone.style.borderColor = "var(--line)";
+      });
+      pvSampleDropzone?.addEventListener("drop", (e) => {
+        e.preventDefault();
+        pvSampleDropzone.style.borderColor = "var(--line)";
+        const file = e.dataTransfer?.files?.[0];
+        if (file) setSelectedSampleFile(file, "拖拽上传");
+      });
+      pvDialog?.addEventListener("paste", (e) => {
+        const files = e.clipboardData?.files;
+        if (files && files.length > 0) {
+          e.preventDefault();
+          setSelectedSampleFile(files[0], "剪贴板粘贴");
+        }
+      });
+
       function openParserVerifyModal(item = null) {
         editingParserItem = item;
         lastVerifyPassed = false;
@@ -1307,6 +1379,8 @@ cash_summary:
         setParserConfigMode("paste");
         const cfgTextEl = document.getElementById("parser-config-text");
         if (cfgTextEl) cfgTextEl.value = "";
+        if (pvSampleInput) pvSampleInput.value = "";
+        setSelectedSampleFile(null);
         pvNameInput.value = item ? item.name : "华泰证券-纯流水";
         document.getElementById("parser-verify-title").textContent = item ? `更新券商格式：${item.name}` : "新增券商格式 · 在线试解析与账务自检";
         pvDialog?.showModal();
