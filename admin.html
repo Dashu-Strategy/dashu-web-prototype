@@ -276,21 +276,19 @@
       <section class="card-panel" aria-labelledby="admin-email-service-heading">
         <div class="card-panel-header">
           <div>
-            <h2 id="admin-email-service-heading">发信服务（iCloud SMTP）</h2>
-            <p>非敏感参数可在此维护；App 专用密码只由本机 .env 提供，后台不读取、不回显。</p>
+            <h2 id="admin-email-service-heading">发信服务</h2>
+            <p>选择已保存的服务进行编辑或试发。切换后，系统邮件将使用新配置。</p>
           </div>
-          <span class="badge badge-ready" id="admin-email-service-status">已启用</span>
+          <span class="badge badge-ready" id="admin-email-service-status"></span>
         </div>
-
-        <div class="callout" style="margin-bottom:16px;">
-          <span class="callout-icon">i</span>
-          <div>
-            <strong>密码可在此更新：</strong>保存后写入 DashuWeb 配置目录 <code>configs/email.credential</code>（0600），与 <code>tushare.token</code> 采用相同的项目级凭据文件模式；不进入 SQLite 备份，后台不回显。
-            当前状态：<span id="admin-email-password-state">已配置（不显示）</span>
-          </div>
+        <div class="form-actions" style="flex-wrap:wrap;margin-bottom:16px">
+          <select aria-label="选择发信配置" id="mail-profile"></select>
+          <button class="button button-secondary" id="mail-add">新增配置</button>
+          <button class="button button-primary" id="mail-use">设为当前使用</button>
         </div>
-
         <form id="admin-email-config-form" novalidate>
+          <div class="form-group"><label for="mail-title">配置名称</label><input id="mail-title" required maxlength="60"></div>
+          <p id="admin-email-password-state">仅供演示，请勿填写真实密钥。</p>
           <div class="form-grid-2">
             <div class="form-group">
               <label for="admin-email-host">SMTP 主机</label>
@@ -308,11 +306,11 @@
               </select>
             </div>
             <div class="form-group">
-              <label for="admin-email-username">发信账号</label>
-              <input id="admin-email-username" type="email" value="you@icloud.com" required>
+              <label for="admin-email-username">SMTP 用户名</label>
+              <input id="admin-email-username" type="text" value="you@icloud.com" required>
             </div>
             <div class="form-group">
-              <label for="admin-email-password">App 专用密码</label>
+              <label for="admin-email-password">SMTP 密码或 API Key</label>
               <input id="admin-email-password" type="password" placeholder="留空表示不修改" autocomplete="new-password">
               <small>已配置时留空保持原值；保存后不会再次显示。</small>
             </div>
@@ -331,7 +329,7 @@
             <div class="form-group">
               <label for="admin-email-edge-ips">边缘 IP（逗号分隔，可留空）</label>
               <input id="admin-email-edge-ips" type="text" value="203.0.113.10">
-              <small>当 DNS 返回不可达 CDN 边缘时按顺序尝试；变更后保存并重启生效。</small>
+              <small>当 DNS 返回不可达 CDN 边缘时按顺序尝试；使用 Resend 时留空。</small>
             </div>
           </div>
           <div class="form-actions">
@@ -1562,19 +1560,59 @@
         textEl.textContent = message;
       }
 
-      configForm?.addEventListener("submit", (event) => {
+      const picker = document.getElementById("mail-profile");
+      const activateMail = document.getElementById("mail-use");
+      const testMail = document.getElementById("admin-email-test-btn");
+      const secretField = document.getElementById("admin-email-password");
+      const mailFields = [...configForm.querySelectorAll("input:not([type=password]),select")];
+      const profiles = [
+        ["iCloud SMTP", ...mailFields.slice(1).map(field => field.value)],
+        ["Resend SMTP", "smtp.resend.com", "465", "ssl", "resend", "大数投资（UAT）", "noreply@notify-uat.example.com", "15", ""]
+      ];
+      let activeMail = 0;
+      function loadMail(index) {
+        const names = profiles.map((row, i) => new Option(row[0] + (i === activeMail ? " · 使用中" : ""), i));
+        if (!profiles[index]) names.push(new Option("新增配置", index));
+        picker.replaceChildren(...names);
+        picker.value = String(index);
+        const values = profiles[index] || ["", "", "465", "ssl", "", "大数投资", "", "15", ""];
+        mailFields.forEach((field, i) => field.value = values[i]);
+        secretField.value = "";
+        secretField.required = !profiles[index];
+        document.getElementById("admin-email-service-status").textContent = "正在使用 " + profiles[activeMail][0];
+        activateMail.disabled = !profiles[index] || activeMail === index;
+        testMail.disabled = !profiles[index];
+        configFeedback.hidden = true;
+      }
+      picker.onchange = () => loadMail(Number(picker.value));
+      document.getElementById("mail-add").onclick = () => loadMail(profiles.length);
+      configForm.oninput = () => { activateMail.disabled = testMail.disabled = true; };
+      activateMail.onclick = () => {
+        activeMail = Number(picker.value);
+        loadMail(activeMail);
+        show(configFeedback, configFeedbackText, "已切换发信服务（原型演示）");
+      };
+      loadMail(0);
+      configForm.addEventListener("submit", event => {
         event.preventDefault();
         if (!configForm.reportValidity()) return;
-        show(configFeedback, configFeedbackText, "发信配置已保存（原型演示：真实保存后立即生效）。");
+        const index = Number(picker.value);
+        const values = mailFields.map(field => field.value.trim());
+        if (!values[0] || profiles.some((row,i) => i !== index && row[0] === values[0])) {
+          show(configFeedback, configFeedbackText, "请填写未使用的配置名称", "error");
+          return;
+        }
+        profiles[index] = values;
+        loadMail(index);
+        show(configFeedback, configFeedbackText, "发信配置已保存（原型演示）");
       });
-
-      document.getElementById("admin-email-test-btn")?.addEventListener("click", () => {
+      testMail.addEventListener("click", () => {
         const recipient =
           document.getElementById("admin-email-current-admin")?.textContent.trim() || CURRENT_ADMIN_EMAIL;
         show(
           configFeedback,
           configFeedbackText,
-          `测试邮件已发送至 ${recipient}（原型演示：实际发送会显示 SMTP 返回结果）。`
+          `已通过 ${profiles[Number(picker.value)][0]} 发送测试邮件至 ${recipient}（原型演示：实际发送会显示 SMTP 返回结果）。`
         );
 
         const historyBody = document.getElementById("admin-email-history-tbody");
