@@ -62,6 +62,9 @@
     #mail-services .section-note { display: block; margin: 4px 0 0; overflow-wrap: anywhere; }
     #mail-services .form-actions { flex-wrap: wrap; margin: 0; }
     .mail-rule-group { margin: 0 0 16px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--border, #dce2ea); min-width: 0; }
+    #mail-editor .mail-editor-actions { flex-wrap: wrap; }
+    #mail-editor .mail-editor-actions > :first-child { margin-inline-end: auto; }
+    #mail-test-help { margin: 8px 0 0; }
     .mail-rule-group legend { font-weight: 600; padding-inline-end: 8px; }
   </style>
 </head>
@@ -346,19 +349,17 @@
               <small>当 DNS 返回不可达 CDN 边缘时按顺序尝试；使用 Resend 时留空。</small>
             </div>
           </div>
-            <div id="mail-test-section" class="mail-rule-group" hidden>
-              <button type="button" class="button button-secondary" id="admin-email-test-btn">发送测试邮件</button>
-              <p class="section-note">使用已保存的配置，发送至当前管理员邮箱。</p>
-              <div id="mail-test-feedback" class="callout callout-success" role="status" hidden>
-                <span class="callout-icon">✓</span>
-                <div id="mail-test-feedback-text"></div>
-              </div>
-            </div>
-            <div class="modal-actions">
-              <button type="button" class="button button-secondary" id="mail-cancel">取消</button>
-              <button type="submit" class="button button-primary" id="admin-email-save-btn">保存服务</button>
+            <div id="mail-test-feedback" class="callout callout-success" role="status" hidden>
+              <span class="callout-icon">✓</span>
+              <div id="mail-test-feedback-text"></div>
             </div>
             <div id="mail-editor-feedback" class="callout callout-danger" role="alert" hidden></div>
+            <div class="modal-actions mail-editor-actions">
+              <button type="button" class="button button-secondary" id="admin-email-test-btn" aria-describedby="mail-test-help">发送测试邮件</button>
+              <button type="button" class="button button-secondary" id="mail-cancel">关闭</button>
+              <button type="submit" class="button button-primary" id="admin-email-save-btn">保存服务</button>
+            </div>
+            <p class="section-note" id="mail-test-help"></p>
           </form>
         </dialog>
       </section>
@@ -1587,7 +1588,10 @@
       const editor = document.getElementById("mail-editor");
       const editorTitle = document.getElementById("mail-editor-title");
       const editorFeedback = document.getElementById("mail-editor-feedback");
-      const testSection = document.getElementById("mail-test-section");
+      const testButton = document.getElementById("admin-email-test-btn");
+      const saveButton = document.getElementById("admin-email-save-btn");
+      const closeButton = document.getElementById("mail-cancel");
+      const testHelp = document.getElementById("mail-test-help");
       const testFeedback = document.getElementById("mail-test-feedback");
       const testFeedbackText = document.getElementById("mail-test-feedback-text");
       const secretField = document.getElementById("admin-email-password");
@@ -1599,6 +1603,16 @@
       let activeMail = 0;
       let editedMail = 0;
 
+      function updateMailActions() {
+        const saved = profiles[editedMail];
+        const hasChanges = !saved || Boolean(secretField.value) ||
+          mailFields.some((field, index) => field.value !== saved[index]);
+        testButton.disabled = hasChanges;
+        saveButton.disabled = !hasChanges;
+        closeButton.textContent = hasChanges ? "取消" : "关闭";
+        testHelp.textContent = hasChanges ? "保存后可发送测试邮件。" : "测试邮件将发送至当前管理员邮箱。";
+      }
+
       function openMailEditor(index) {
         editedMail = index;
         const saved = profiles[index];
@@ -1609,7 +1623,7 @@
         secretField.required = !saved;
         secretField.placeholder = saved ? "留空保留原凭据" : "请输入演示凭据";
         editorFeedback.hidden = true;
-        testSection.hidden = !saved;
+        updateMailActions();
         testFeedback.hidden = true;
         editor.showModal();
         mailFields[0].focus();
@@ -1666,8 +1680,17 @@
 
       document.getElementById("mail-add").onclick = () => openMailEditor(profiles.length);
       document.getElementById("mail-close").onclick = () => editor.close();
-      document.getElementById("mail-cancel").onclick = () => editor.close();
-      editor.addEventListener("close", () => { secretField.value = ""; });
+      closeButton.onclick = () => editor.close();
+      editor.addEventListener("close", () => {
+        secretField.value = "";
+        const trigger = serviceList.children[editedMail]?.querySelector("button") || document.getElementById("mail-add");
+        trigger.focus();
+      });
+      configForm.addEventListener("input", () => {
+        editorFeedback.hidden = true;
+        testFeedback.hidden = true;
+        updateMailActions();
+      });
       renderServices();
 
       configForm.addEventListener("submit", event => {
@@ -1680,13 +1703,19 @@
           return;
         }
         profiles[editedMail] = values;
-        editor.close();
+        editorTitle.textContent = "编辑发信服务";
+        mailFields.forEach((field, i) => { field.value = values[i]; });
+        secretField.value = "";
+        secretField.required = false;
+        secretField.placeholder = "留空保留原凭据";
+        editorFeedback.hidden = true;
         renderServices();
-        serviceList.children[editedMail].querySelector("button").focus();
-        show(configFeedback, configFeedbackText, "发信服务已保存（原型演示）");
+        updateMailActions();
+        show(testFeedback, testFeedbackText, "已保存服务，可以发送测试邮件（原型演示）。");
+        testButton.focus();
       });
 
-      document.getElementById("admin-email-test-btn").addEventListener("click", () => {
+      testButton.addEventListener("click", () => {
         const profile = profiles[editedMail];
         if (!profile) return;
         const recipient =

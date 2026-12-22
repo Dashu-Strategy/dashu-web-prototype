@@ -193,11 +193,14 @@ def main():
         assert page.locator("#admin-email-password").is_visible()
         assert page.locator("#admin-email-password").input_value() == ""
         assert page.locator("#admin-email-username").input_value() == "resend"
+        test_button = page.locator("#mail-editor #admin-email-test-btn")
+        assert test_button.is_enabled()
+        page.locator("#admin-email-timeout").fill("16")
+        assert test_button.is_disabled()
         page.locator("#admin-email-save-btn").click()
-        assert not page.locator("#mail-editor").is_visible()
-        assert not page.locator("#admin-email-test-btn").is_visible()
-        page.get_by_role("button", name="编辑 Resend SMTP", exact=True).click()
-        page.locator("#mail-editor #admin-email-test-btn").click()
+        assert page.locator("#mail-editor").is_visible()
+        assert test_button.is_enabled()
+        test_button.click()
         assert "admin@dashu.local" in page.locator("#mail-test-feedback-text").inner_text()
         page.locator("#mail-cancel").click()
         assert "使用中" in page.locator("#mail-services li").filter(has_text="iCloud SMTP").inner_text()
