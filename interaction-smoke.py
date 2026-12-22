@@ -184,23 +184,22 @@ def main():
 
         page.goto(BASE + "admin.html#email")
         page.wait_for_selector("#tab-pane-email:not([hidden])")
-        assert page.locator("#admin-email-password").is_visible()
-        assert page.locator("#admin-email-password").get_attribute("placeholder") == "留空表示不修改"
+        assert not page.locator("#admin-email-password").is_visible()
         assert not page.locator("#admin-email-self-toggle").is_checked()
         assert page.locator("#admin-email-rules-form .recipient-chips .badge").count() == 0
         assert page.locator("#admin-email-recipient-empty").is_visible()
-        assert page.locator("#admin-email-register-recipients").count() == 0
         assert page.locator("#admin-email-current-admin").is_visible()
-        assert page.locator("#admin-email-test-recipient").count() == 0
-        assert page.locator("#admin-email-config-form .form-actions #admin-email-test-btn").count() == 1
-        assert page.locator("#admin-email-last-delivery").count() == 0
-        assert "email.credential" in page.locator("#tab-pane-email").inner_text()
-        page.locator("#admin-email-config-form button[type='submit']").click()
-        assert page.locator("#admin-email-config-feedback").is_visible()
-        page.locator("#admin-email-test-btn").click()
-        assert page.locator("#admin-email-config-feedback").is_visible()
-        assert "测试邮件已发送" in page.locator("#admin-email-config-feedback-text").inner_text()
+        page.get_by_role("button", name="编辑 Resend SMTP", exact=True).click()
+        assert page.locator("#admin-email-password").is_visible()
+        assert page.locator("#admin-email-password").input_value() == ""
+        assert page.locator("#admin-email-username").input_value() == "resend"
+        page.locator("#admin-email-save-btn").click()
+        assert not page.locator("#mail-editor").is_visible()
+        page.get_by_role("button", name="发送测试邮件 Resend SMTP", exact=True).click()
         assert "admin@dashu.local" in page.locator("#admin-email-config-feedback-text").inner_text()
+        assert "使用中" in page.locator("#mail-services li").filter(has_text="iCloud SMTP").inner_text()
+        page.get_by_role("button", name="设为当前使用 Resend SMTP", exact=True).click()
+        assert "使用中" in page.locator("#mail-services li").filter(has_text="Resend SMTP").inner_text()
         history_rows = page.locator("#admin-email-history-tbody tr")
         assert history_rows.count() == 10
         assert "测试发送" in history_rows.first.inner_text()
@@ -849,8 +848,10 @@ def main():
             # admin.html#email：邮件与通知页签在移动端无横向溢出，关键字段可见
             mob_page.goto(BASE + "admin.html#email", wait_until="domcontentloaded")
             mob_page.wait_for_selector("#tab-pane-email:not([hidden])")
+            assert mob_page.get_by_role("button", name="发送测试邮件 iCloud SMTP", exact=True).is_visible()
+            mob_page.get_by_role("button", name="编辑 iCloud SMTP", exact=True).click()
             assert mob_page.locator("#admin-email-host").is_visible()
-            assert mob_page.locator("#admin-email-test-btn").is_visible()
+            mob_page.locator("#mail-cancel").click()
             assert not mob_page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"), f"mobile {vp['width']} admin email overflow"
 
             # register.html / register_confirm.html: 手机端字段完整可见，输入控件不超过视口

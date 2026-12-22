@@ -53,6 +53,13 @@
       overflow: auto;
       white-space: pre;
     }
+    #mail-services { list-style: none; padding: 0; margin: 0; }
+    #mail-services li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; border-top: 1px solid var(--border, #dce2ea); padding: 14px 0; }
+    #mail-services .badge { margin-inline-start: 8px; }
+    #mail-services .section-note { margin: 4px 0 0; overflow-wrap: anywhere; }
+    #mail-services .form-actions { flex-wrap: wrap; margin: 0; }
+    .mail-rule-group { margin: 0 0 16px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--border, #dce2ea); min-width: 0; }
+    .mail-rule-group legend { font-weight: 600; padding-inline-end: 8px; }
   </style>
 </head>
 <body>
@@ -277,18 +284,22 @@
         <div class="card-panel-header">
           <div>
             <h2 id="admin-email-service-heading">发信服务</h2>
-            <p>选择已保存的服务进行编辑或试发。切换后，系统邮件将使用新配置。</p>
+            <p>系统邮件由标记为「使用中」的 SMTP 服务发送。</p>
           </div>
-          <span class="badge badge-ready" id="admin-email-service-status"></span>
+          <button type="button" class="button button-primary" id="mail-add">新增服务</button>
         </div>
-        <div class="form-actions" style="flex-wrap:wrap;margin-bottom:16px">
-          <select aria-label="选择发信配置" id="mail-profile"></select>
-          <button class="button button-secondary" id="mail-add">新增配置</button>
-          <button class="button button-primary" id="mail-use">设为当前使用</button>
+        <ul id="mail-services" aria-label="已保存的发信服务"></ul>
+        <div id="admin-email-config-feedback" class="callout callout-success" role="status" hidden>
+          <span class="callout-icon">✓</span>
+          <div id="admin-email-config-feedback-text"></div>
         </div>
-        <form id="admin-email-config-form" novalidate>
-          <div class="form-group"><label for="mail-title">配置名称</label><input id="mail-title" required maxlength="60"></div>
-          <p id="admin-email-password-state">仅供演示，请勿填写真实密钥。</p>
+        <dialog class="modal-sheet modal-wide" id="mail-editor" aria-labelledby="mail-editor-title">
+          <div class="modal-header-row">
+            <h2 id="mail-editor-title">新增发信服务</h2>
+            <button type="button" class="modal-close-btn" id="mail-close" aria-label="关闭">✕</button>
+          </div>
+          <form id="admin-email-config-form" novalidate>
+            <div class="form-group"><label for="mail-title">服务名称</label><input id="mail-title" required maxlength="60"></div>
           <div class="form-grid-2">
             <div class="form-group">
               <label for="admin-email-host">SMTP 主机</label>
@@ -332,15 +343,13 @@
               <small>当 DNS 返回不可达 CDN 边缘时按顺序尝试；使用 Resend 时留空。</small>
             </div>
           </div>
-          <div class="form-actions">
-            <button type="submit" class="button button-primary" id="admin-email-save-btn">保存配置</button>
-            <button type="button" class="button button-secondary" id="admin-email-test-btn">发送测试邮件</button>
-          </div>
-          <div id="admin-email-config-feedback" class="callout callout-success" hidden style="margin:14px 0 0;">
-            <span class="callout-icon">✓</span>
-            <div id="admin-email-config-feedback-text"></div>
-          </div>
-        </form>
+            <div class="modal-actions">
+              <button type="button" class="button button-secondary" id="mail-cancel">取消</button>
+              <button type="submit" class="button button-primary" id="admin-email-save-btn">保存服务</button>
+            </div>
+            <div id="mail-editor-feedback" class="callout callout-danger" role="alert" hidden></div>
+          </form>
+        </dialog>
       </section>
 
       <!-- 卡片 B：通知规则 -->
@@ -353,9 +362,9 @@
         </div>
 
         <form id="admin-email-rules-form" novalidate>
-          <div class="form-group">
-            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
-              <strong>我的通知接收</strong>
+          <fieldset class="mail-rule-group">
+            <legend>管理员收件人</legend>
+            <div style="margin-bottom:4px;">
               <span class="badge badge-gray">当前账号：<span id="admin-email-current-admin">admin@dashu.local</span></span>
             </div>
             <label class="check-row">
@@ -376,6 +385,9 @@
             <small>发送时按各管理员当时的开关生成收件人：开启的逐个发送，关闭的跳过；全部关闭时不发送。</small>
           </div>
 
+          </fieldset>
+          <fieldset class="mail-rule-group">
+          <legend>发送条件</legend>
           <label class="check-row">
             <input type="checkbox" id="admin-email-register-toggle" checked>
             <span>新用户注册时通知管理员
@@ -394,6 +406,7 @@
             <label class="check-row" style="margin-bottom:0;"><input type="checkbox" checked> 数据更新</label>
             <label class="check-row" style="margin-bottom:0;"><input type="checkbox" checked> 仅失败时通知</label>
           </div>
+          </fieldset>
           <div id="admin-email-rules-feedback" class="callout callout-success" hidden style="margin-bottom:12px;">
             <span class="callout-icon">✓</span>
             <div id="admin-email-rules-feedback-text"></div>
@@ -408,10 +421,9 @@
       <section class="card-panel" aria-labelledby="admin-email-templates-heading">
         <div class="card-panel-header">
           <div>
-            <h2 id="admin-email-templates-heading">邮件内容模板（配置文件）</h2>
-            <p>模板位于 <code>data/email-templates/*.yaml</code>；后台只读预览，修改文件后重启 worker 生效。</p>
+            <h2 id="admin-email-templates-heading">邮件模板</h2>
+            <p>查看各类邮件的主题和正文。</p>
           </div>
-          <span class="badge badge-gray">配置文件</span>
         </div>
         <div class="table-wrap">
           <table>
@@ -1560,59 +1572,105 @@
         textEl.textContent = message;
       }
 
-      const picker = document.getElementById("mail-profile");
-      const activateMail = document.getElementById("mail-use");
-      const testMail = document.getElementById("admin-email-test-btn");
+      const serviceList = document.getElementById("mail-services");
+      const editor = document.getElementById("mail-editor");
+      const editorTitle = document.getElementById("mail-editor-title");
+      const editorFeedback = document.getElementById("mail-editor-feedback");
       const secretField = document.getElementById("admin-email-password");
-      const mailFields = [...configForm.querySelectorAll("input:not([type=password]),select")];
+      const mailFields = [...configForm.querySelectorAll("input:not([type=password]), select")];
       const profiles = [
         ["iCloud SMTP", ...mailFields.slice(1).map(field => field.value)],
         ["Resend SMTP", "smtp.resend.com", "465", "ssl", "resend", "大数投资（UAT）", "noreply@notify-uat.example.com", "15", ""]
       ];
       let activeMail = 0;
-      function loadMail(index) {
-        const names = profiles.map((row, i) => new Option(row[0] + (i === activeMail ? " · 使用中" : ""), i));
-        if (!profiles[index]) names.push(new Option("新增配置", index));
-        picker.replaceChildren(...names);
-        picker.value = String(index);
-        const values = profiles[index] || ["", "", "465", "ssl", "", "大数投资", "", "15", ""];
-        mailFields.forEach((field, i) => field.value = values[i]);
+      let editedMail = 0;
+
+      function openMailEditor(index) {
+        editedMail = index;
+        const saved = profiles[index];
+        editorTitle.textContent = saved ? "编辑发信服务" : "新增发信服务";
+        const values = saved || ["", "", "465", "ssl", "", "大数投资", "", "15", ""];
+        mailFields.forEach((field, i) => { field.value = values[i]; });
         secretField.value = "";
-        secretField.required = !profiles[index];
-        document.getElementById("admin-email-service-status").textContent = "正在使用 " + profiles[activeMail][0];
-        activateMail.disabled = !profiles[index] || activeMail === index;
-        testMail.disabled = !profiles[index];
-        configFeedback.hidden = true;
+        secretField.required = !saved;
+        secretField.placeholder = saved ? "留空保留原凭据" : "请输入演示凭据";
+        editorFeedback.hidden = true;
+        editor.showModal();
+        mailFields[0].focus();
       }
-      picker.onchange = () => loadMail(Number(picker.value));
-      document.getElementById("mail-add").onclick = () => loadMail(profiles.length);
-      configForm.oninput = () => { activateMail.disabled = testMail.disabled = true; };
-      activateMail.onclick = () => {
-        activeMail = Number(picker.value);
-        loadMail(activeMail);
-        show(configFeedback, configFeedbackText, "已切换发信服务（原型演示）");
-      };
-      loadMail(0);
+
+      function serviceAction(label, profile, handler) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "button button-sm button-secondary";
+        button.textContent = label;
+        button.setAttribute("aria-label", label + " " + profile[0]);
+        button.addEventListener("click", handler);
+        return button;
+      }
+
+      function renderServices() {
+        serviceList.replaceChildren();
+        profiles.forEach((profile, index) => {
+          const row = document.createElement("li");
+          const identity = document.createElement("div");
+          const name = document.createElement("strong");
+          const status = document.createElement("span");
+          const address = document.createElement("p");
+          const actions = document.createElement("div");
+          name.textContent = profile[0];
+          status.className = "badge " + (index === activeMail ? "badge-ready" : "badge-gray");
+          status.textContent = index === activeMail ? "使用中" : "备用";
+          address.className = "section-note";
+          address.textContent = profile[6];
+          identity.append(name, status, address);
+          actions.className = "form-actions";
+          actions.append(
+            serviceAction("编辑", profile, () => openMailEditor(index)),
+            serviceAction("发送测试邮件", profile, () => testMail(profile))
+          );
+          if (index !== activeMail) {
+            actions.append(serviceAction("设为当前使用", profile, () => {
+              activeMail = index;
+              renderServices();
+              serviceList.children[index].querySelector("button").focus();
+              show(configFeedback, configFeedbackText, "当前发信服务已切换为 " + profile[0] + "（原型演示）");
+            }));
+          }
+          row.append(identity, actions);
+          serviceList.append(row);
+        });
+      }
+
+      document.getElementById("mail-add").onclick = () => openMailEditor(profiles.length);
+      document.getElementById("mail-close").onclick = () => editor.close();
+      document.getElementById("mail-cancel").onclick = () => editor.close();
+      editor.addEventListener("close", () => { secretField.value = ""; });
+      renderServices();
+
       configForm.addEventListener("submit", event => {
         event.preventDefault();
         if (!configForm.reportValidity()) return;
-        const index = Number(picker.value);
         const values = mailFields.map(field => field.value.trim());
-        if (!values[0] || profiles.some((row,i) => i !== index && row[0] === values[0])) {
-          show(configFeedback, configFeedbackText, "请填写未使用的配置名称", "error");
+        if (!values[0] || profiles.some((row, index) => index !== editedMail && row[0] === values[0])) {
+          editorFeedback.textContent = "请填写未使用的服务名称。";
+          editorFeedback.hidden = false;
           return;
         }
-        profiles[index] = values;
-        loadMail(index);
-        show(configFeedback, configFeedbackText, "发信配置已保存（原型演示）");
+        profiles[editedMail] = values;
+        editor.close();
+        renderServices();
+        serviceList.children[editedMail].querySelector("button").focus();
+        show(configFeedback, configFeedbackText, "发信服务已保存（原型演示）");
       });
-      testMail.addEventListener("click", () => {
+
+      function testMail(profile) {
         const recipient =
           document.getElementById("admin-email-current-admin")?.textContent.trim() || CURRENT_ADMIN_EMAIL;
         show(
           configFeedback,
           configFeedbackText,
-          `已通过 ${profiles[Number(picker.value)][0]} 发送测试邮件至 ${recipient}（原型演示：实际发送会显示 SMTP 返回结果）。`
+          `已通过 ${profile[0]} 发送测试邮件至 ${recipient}（原型演示：实际发送会显示 SMTP 返回结果）。`
         );
 
         const historyBody = document.getElementById("admin-email-history-tbody");
@@ -1629,7 +1687,7 @@
           emailHistoryPage = 1;
           renderEmailHistory();
         }
-      });
+      }
 
       document.getElementById("admin-email-rules-form")?.addEventListener("submit", (event) => {
         event.preventDefault();
