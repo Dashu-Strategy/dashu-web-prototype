@@ -195,8 +195,11 @@ def main():
         assert page.locator("#admin-email-username").input_value() == "resend"
         page.locator("#admin-email-save-btn").click()
         assert not page.locator("#mail-editor").is_visible()
-        page.get_by_role("button", name="发送测试邮件 Resend SMTP", exact=True).click()
-        assert "admin@dashu.local" in page.locator("#admin-email-config-feedback-text").inner_text()
+        assert not page.locator("#admin-email-test-btn").is_visible()
+        page.get_by_role("button", name="编辑 Resend SMTP", exact=True).click()
+        page.locator("#mail-editor #admin-email-test-btn").click()
+        assert "admin@dashu.local" in page.locator("#mail-test-feedback-text").inner_text()
+        page.locator("#mail-cancel").click()
         assert "使用中" in page.locator("#mail-services li").filter(has_text="iCloud SMTP").inner_text()
         icloud_radio = page.get_by_role("radio", name="iCloud SMTP", exact=True)
         resend_radio = page.get_by_role("radio", name="Resend SMTP", exact=True)
@@ -853,8 +856,8 @@ def main():
             # admin.html#email：邮件与通知页签在移动端无横向溢出，关键字段可见
             mob_page.goto(BASE + "admin.html#email", wait_until="domcontentloaded")
             mob_page.wait_for_selector("#tab-pane-email:not([hidden])")
-            assert mob_page.get_by_role("button", name="发送测试邮件 iCloud SMTP", exact=True).is_visible()
             mob_page.get_by_role("button", name="编辑 iCloud SMTP", exact=True).click()
+            assert mob_page.locator("#mail-editor #admin-email-test-btn").is_visible()
             assert mob_page.locator("#admin-email-host").is_visible()
             mob_page.locator("#mail-cancel").click()
             assert not mob_page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"), f"mobile {vp['width']} admin email overflow"

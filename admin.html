@@ -346,6 +346,14 @@
               <small>当 DNS 返回不可达 CDN 边缘时按顺序尝试；使用 Resend 时留空。</small>
             </div>
           </div>
+            <div id="mail-test-section" class="mail-rule-group" hidden>
+              <button type="button" class="button button-secondary" id="admin-email-test-btn">发送测试邮件</button>
+              <p class="section-note">使用已保存的配置，发送至当前管理员邮箱。</p>
+              <div id="mail-test-feedback" class="callout callout-success" role="status" hidden>
+                <span class="callout-icon">✓</span>
+                <div id="mail-test-feedback-text"></div>
+              </div>
+            </div>
             <div class="modal-actions">
               <button type="button" class="button button-secondary" id="mail-cancel">取消</button>
               <button type="submit" class="button button-primary" id="admin-email-save-btn">保存服务</button>
@@ -1579,6 +1587,9 @@
       const editor = document.getElementById("mail-editor");
       const editorTitle = document.getElementById("mail-editor-title");
       const editorFeedback = document.getElementById("mail-editor-feedback");
+      const testSection = document.getElementById("mail-test-section");
+      const testFeedback = document.getElementById("mail-test-feedback");
+      const testFeedbackText = document.getElementById("mail-test-feedback-text");
       const secretField = document.getElementById("admin-email-password");
       const mailFields = [...configForm.querySelectorAll("input:not([type=password]), select")];
       const profiles = [
@@ -1598,6 +1609,8 @@
         secretField.required = !saved;
         secretField.placeholder = saved ? "留空保留原凭据" : "请输入演示凭据";
         editorFeedback.hidden = true;
+        testSection.hidden = !saved;
+        testFeedback.hidden = true;
         editor.showModal();
         mailFields[0].focus();
       }
@@ -1630,10 +1643,7 @@
           address.textContent = profile[6];
           identity.append(name, status, address);
           actions.className = "form-actions";
-          actions.append(
-            serviceAction("编辑", profile, () => openMailEditor(index)),
-            serviceAction("发送测试邮件", profile, () => testMail(profile))
-          );
+          actions.append(serviceAction("编辑", profile, () => openMailEditor(index)));
           choice.className = "mail-service-choice";
           radio.type = "radio";
           radio.name = "active-mail-service";
@@ -1676,12 +1686,14 @@
         show(configFeedback, configFeedbackText, "发信服务已保存（原型演示）");
       });
 
-      function testMail(profile) {
+      document.getElementById("admin-email-test-btn").addEventListener("click", () => {
+        const profile = profiles[editedMail];
+        if (!profile) return;
         const recipient =
           document.getElementById("admin-email-current-admin")?.textContent.trim() || CURRENT_ADMIN_EMAIL;
         show(
-          configFeedback,
-          configFeedbackText,
+          testFeedback,
+          testFeedbackText,
           `已通过 ${profile[0]} 发送测试邮件至 ${recipient}（原型演示：实际发送会显示 SMTP 返回结果）。`
         );
 
@@ -1699,7 +1711,7 @@
           emailHistoryPage = 1;
           renderEmailHistory();
         }
-      }
+      });
 
       document.getElementById("admin-email-rules-form")?.addEventListener("submit", (event) => {
         event.preventDefault();
