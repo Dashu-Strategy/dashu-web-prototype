@@ -198,7 +198,12 @@ def main():
         page.get_by_role("button", name="发送测试邮件 Resend SMTP", exact=True).click()
         assert "admin@dashu.local" in page.locator("#admin-email-config-feedback-text").inner_text()
         assert "使用中" in page.locator("#mail-services li").filter(has_text="iCloud SMTP").inner_text()
-        page.get_by_role("button", name="设为当前使用 Resend SMTP", exact=True).click()
+        icloud_radio = page.get_by_role("radio", name="iCloud SMTP", exact=True)
+        resend_radio = page.get_by_role("radio", name="Resend SMTP", exact=True)
+        assert icloud_radio.is_checked()
+        resend_radio.check()
+        assert resend_radio.is_checked()
+        assert not icloud_radio.is_checked()
         assert "使用中" in page.locator("#mail-services li").filter(has_text="Resend SMTP").inner_text()
         history_rows = page.locator("#admin-email-history-tbody tr")
         assert history_rows.count() == 10

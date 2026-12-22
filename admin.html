@@ -55,8 +55,11 @@
     }
     #mail-services { list-style: none; padding: 0; margin: 0; }
     #mail-services li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; border-top: 1px solid var(--border, #dce2ea); padding: 14px 0; }
+    #mail-services .mail-service-choice { display: flex; align-items: flex-start; gap: 10px; min-width: 0; cursor: pointer; }
+    #mail-services .mail-service-choice input { flex: none; width: 16px; height: 16px; margin: 3px 0 0; }
+    #mail-services .mail-service-choice > span { min-width: 0; }
     #mail-services .badge { margin-inline-start: 8px; }
-    #mail-services .section-note { margin: 4px 0 0; overflow-wrap: anywhere; }
+    #mail-services .section-note { display: block; margin: 4px 0 0; overflow-wrap: anywhere; }
     #mail-services .form-actions { flex-wrap: wrap; margin: 0; }
     .mail-rule-group { margin: 0 0 16px; padding: 12px 0 0; border: 0; border-top: 1px solid var(--border, #dce2ea); min-width: 0; }
     .mail-rule-group legend { font-weight: 600; padding-inline-end: 8px; }
@@ -284,7 +287,7 @@
         <div class="card-panel-header">
           <div>
             <h2 id="admin-email-service-heading">发信服务</h2>
-            <p>系统邮件由标记为「使用中」的 SMTP 服务发送。</p>
+            <p>勾选一项作为系统邮件的发信服务。</p>
           </div>
           <button type="button" class="button button-primary" id="mail-add">新增服务</button>
         </div>
@@ -1613,10 +1616,12 @@
         serviceList.replaceChildren();
         profiles.forEach((profile, index) => {
           const row = document.createElement("li");
-          const identity = document.createElement("div");
+          const choice = document.createElement("label");
+          const radio = document.createElement("input");
+          const identity = document.createElement("span");
           const name = document.createElement("strong");
           const status = document.createElement("span");
-          const address = document.createElement("p");
+          const address = document.createElement("span");
           const actions = document.createElement("div");
           name.textContent = profile[0];
           status.className = "badge " + (index === activeMail ? "badge-ready" : "badge-gray");
@@ -1629,15 +1634,22 @@
             serviceAction("编辑", profile, () => openMailEditor(index)),
             serviceAction("发送测试邮件", profile, () => testMail(profile))
           );
-          if (index !== activeMail) {
-            actions.append(serviceAction("设为当前使用", profile, () => {
-              activeMail = index;
-              renderServices();
-              serviceList.children[index].querySelector("button").focus();
-              show(configFeedback, configFeedbackText, "当前发信服务已切换为 " + profile[0] + "（原型演示）");
-            }));
-          }
-          row.append(identity, actions);
+          choice.className = "mail-service-choice";
+          radio.type = "radio";
+          radio.name = "active-mail-service";
+          radio.checked = index === activeMail;
+          radio.setAttribute("aria-label", profile[0]);
+          radio.addEventListener("change", () => {
+            activeMail = index;
+            serviceList.querySelectorAll(".badge").forEach((badge, badgeIndex) => {
+              const active = badgeIndex === activeMail;
+              badge.className = "badge " + (active ? "badge-ready" : "badge-gray");
+              badge.textContent = active ? "使用中" : "备用";
+            });
+            show(configFeedback, configFeedbackText, "当前发信服务已切换为 " + profile[0] + "（原型演示）");
+          });
+          choice.append(radio, identity);
+          row.append(choice, actions);
           serviceList.append(row);
         });
       }
