@@ -507,7 +507,8 @@ dialog.modal-sheet .modal-actions { display: flex; justify-content: flex-end; ga
 .cap-kpi-card .cap-kpi-sub { font-size: 11px; color: var(--muted); }
 
 @media (max-width: 860px) {
-  html, body { overflow-x: hidden; width: 100%; }
+  html { overflow-x: hidden; width: 100%; }
+  body { width: 100%; min-height: 100dvh; }
 
   /* 顶栏精简为原生粘性单栏 App Bar */
   .topbar { position: sticky; top: 0; z-index: 30; gap: 8px; padding: 0 12px; height: 54px; justify-content: space-between; overflow: visible; }
