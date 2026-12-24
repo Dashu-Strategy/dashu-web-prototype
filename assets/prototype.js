@@ -749,24 +749,12 @@
     writeState(state);
   }
 
-  // 4. 配色方案切换条渲染与事件监听
-  const renderStylebars = () => {
-    document.querySelectorAll(".global-stylebar").forEach(bar => {
-      bar.innerHTML = `
-        <strong>配色方案</strong>
-        <button type="button" class="theme-switch-btn" data-theme-option="navy" aria-current="${theme === "navy" ? "page" : "false"}"><span class="theme-dot dot-navy"></span>投行深蓝</button>
-        <button type="button" class="theme-switch-btn" data-theme-option="crimson" aria-current="${theme === "crimson" ? "page" : "false"}"><span class="theme-dot dot-crimson"></span>朱红鎏金</button>
-        <button type="button" class="theme-switch-btn" data-theme-option="slate" aria-current="${theme === "slate" ? "page" : "false"}"><span class="theme-dot dot-slate"></span>黑金雅致</button>
-        <button type="button" class="theme-switch-btn" data-theme-option="emerald" aria-current="${theme === "emerald" ? "page" : "false"}"><span class="theme-dot dot-emerald"></span>经典墨绿</button>
-      `;
-      bar.querySelectorAll("[data-theme-option]").forEach(btn => {
-        btn.addEventListener("click", () => {
-          setTheme(btn.dataset.themeOption);
-        });
-      });
-    });
-  };
-  renderStylebars();
+  const THEME_OPTIONS = [
+    { id: "navy", label: "投行深蓝", dotClass: "dot-navy" },
+    { id: "crimson", label: "朱红鎏金", dotClass: "dot-crimson" },
+    { id: "slate", label: "黑金雅致", dotClass: "dot-slate" },
+    { id: "emerald", label: "经典墨绿", dotClass: "dot-emerald" },
+  ];
 
   // 环境标识：DEV / UAT / PROD；发布版本与 git 信息作为次级信息
   const renderEnvBadge = () => {
@@ -908,11 +896,12 @@
     } catch (_) {}
   });
 
-  // 用户头像菜单
+  // 用户头像菜单（含配色主题内联子菜单）
   document.querySelectorAll(".avatar").forEach(btn => {
     btn.addEventListener("click", () => {
       const old = document.querySelector(".user-menu");
       if (old) { old.remove(); return; }
+      const currentThemeOpt = THEME_OPTIONS.find(t => t.id === theme) || THEME_OPTIONS[0];
       const menu = document.createElement("div");
       menu.className = "user-menu";
       menu.innerHTML = `
@@ -924,9 +913,42 @@
         <a href="instances.html?style=${style}#accounts">资金账号</a>
         <a href="admin.html?style=${style}" id="menu-link-admin">系统管理 <small style="opacity:.75;">(管理员)</small></a>
         <a href="design.html?style=${style}">文字设计稿</a>
+        <button type="button" class="user-menu-trigger" aria-expanded="false">
+          <span>配色主题</span>
+          <span class="user-menu-theme-current"><span class="theme-dot ${currentThemeOpt.dotClass}"></span>${currentThemeOpt.label}<span class="user-menu-caret">▸</span></span>
+        </button>
+        <div class="user-menu-submenu" hidden>
+          ${THEME_OPTIONS.map(opt => `
+            <button type="button" class="user-menu-theme-item" data-theme-option="${opt.id}" aria-current="${theme === opt.id ? "page" : "false"}">
+              <span class="user-menu-theme-label"><span class="theme-dot ${opt.dotClass}"></span>${opt.label}</span>
+              ${theme === opt.id ? '<span class="user-menu-check" aria-hidden="true">✓</span>' : ""}
+            </button>
+          `).join("")}
+        </div>
+        <div class="user-menu-divider"></div>
         <a href="login.html?style=${style}">退出演示</a>
       `;
       btn.parentElement.appendChild(menu);
+
+      const themeTrigger = menu.querySelector(".user-menu-trigger");
+      const themeSubmenu = menu.querySelector(".user-menu-submenu");
+      const themeCaret = menu.querySelector(".user-menu-caret");
+      themeTrigger?.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const willOpen = themeSubmenu.hidden;
+        themeSubmenu.hidden = !willOpen;
+        themeTrigger.setAttribute("aria-expanded", willOpen ? "true" : "false");
+        if (themeCaret) themeCaret.textContent = willOpen ? "▾" : "▸";
+      });
+
+      menu.querySelectorAll("[data-theme-option]").forEach(item => {
+        item.addEventListener("click", (e) => {
+          e.stopPropagation();
+          setTheme(item.dataset.themeOption);
+          menu.remove();
+        });
+      });
+
       menu.querySelectorAll("a").forEach(link => {
         link.addEventListener("click", (e) => {
           menu.remove();
@@ -942,9 +964,13 @@
           } catch (_) {}
         });
       });
-      document.addEventListener("click", (e) => {
-        if (!btn.contains(e.target) && !menu.contains(e.target)) menu.remove();
-      }, { once: true });
+      const onOutsideClick = (e) => {
+        if (!btn.contains(e.target) && !menu.contains(e.target)) {
+          menu.remove();
+          document.removeEventListener("click", onOutsideClick);
+        }
+      };
+      document.addEventListener("click", onOutsideClick);
     });
   });
 

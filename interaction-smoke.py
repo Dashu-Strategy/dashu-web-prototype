@@ -270,22 +270,29 @@ def main():
         page.goto(BASE + "home.html")
         assert "今日工作台" in page.title()
 
-        # (1.0) 4 套金融配色方案切换与持久化测试
+        # (1.0) 4 套金融配色主题通过头像菜单子菜单切换、自动关闭与持久化测试
+        assert page.locator(".global-stylebar").count() == 0
         assert page.evaluate("document.documentElement.dataset.theme") == "navy"
-        assert page.locator("[data-theme-option]").count() == 4
         assert page.locator("[data-style-option]").count() == 0
 
-        page.locator("[data-theme-option='crimson']").click()
+        def select_theme_via_menu(theme_id):
+            page.locator(".avatar").click()
+            page.locator(".user-menu .user-menu-trigger:has-text('配色主题')").click()
+            assert page.locator("[data-theme-option]").count() == 4
+            page.locator(f".user-menu [data-theme-option='{theme_id}']").click()
+            assert page.locator(".user-menu").count() == 0
+
+        select_theme_via_menu("crimson")
         assert page.evaluate("document.documentElement.dataset.theme") == "crimson"
-        page.locator("[data-theme-option='slate']").click()
+        select_theme_via_menu("slate")
         assert page.evaluate("document.documentElement.dataset.theme") == "slate"
-        page.locator("[data-theme-option='emerald']").click()
+        select_theme_via_menu("emerald")
         assert page.evaluate("document.documentElement.dataset.theme") == "emerald"
 
         # 刷新页面验证 localStorage 持久化
         page.reload()
         assert page.evaluate("document.documentElement.dataset.theme") == "emerald"
-        page.locator("[data-theme-option='navy']").click()
+        select_theme_via_menu("navy")
         assert page.evaluate("document.documentElement.dataset.theme") == "navy"
 
         # 资金全景：左侧双柱图 + 右侧定稿布局 B（实盘账户与持仓概况）
@@ -904,6 +911,20 @@ def main():
             mob_page.wait_for_url("**/home.html*instance=inst-morning*")
             assert mob_page.locator(".mobile-menu-toggle").count() == 0
             assert mob_page.locator(".top-actions .text-link").count() == 0
+
+            # 移动端头像菜单 -> 配色主题子菜单 -> 切换主题并自动关闭
+            assert mob_page.locator(".global-stylebar").count() == 0
+            mob_page.locator(".avatar").click()
+            mob_page.locator(".user-menu .user-menu-trigger:has-text('配色主题')").click()
+            assert mob_page.locator(".user-menu [data-theme-option]").count() == 4
+            mob_page.locator(".user-menu [data-theme-option='crimson']").click()
+            assert mob_page.evaluate("document.documentElement.dataset.theme") == "crimson"
+            assert mob_page.locator(".user-menu").count() == 0
+            mob_page.locator(".avatar").click()
+            mob_page.locator(".user-menu .user-menu-trigger:has-text('配色主题')").click()
+            mob_page.locator(".user-menu [data-theme-option='navy']").click()
+            assert mob_page.evaluate("document.documentElement.dataset.theme") == "navy"
+            assert mob_page.locator(".user-menu").count() == 0
 
             # scans.html: 移动卡片流 + 诊断 2x2 网格不压扁 (>=140px)
             mob_page.goto(BASE + "scans.html", wait_until="domcontentloaded")
