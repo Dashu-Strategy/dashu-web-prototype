@@ -549,11 +549,20 @@
         { fillId: "TRD-20261120-099", symbol: "600887.SH", name: "伊利股份", direction: "BUY", date: "2026-11-20", qty: 500, amount: "¥13,500.00", note: "自主买入 · 正常计入持仓与资金占用" },
         { fillId: "TRD-20261115-045", symbol: "601899.SH", name: "紫金矿业", direction: "BUY", date: "2026-11-15", qty: 800, amount: "¥12,428.00", note: "自主买入 · 正常计入持仓与资金占用" }
       ],
-      // 组合净值曲线（实际执行 vs 严格按建议理论影子 vs 沪深300基准）
+      // 组合净值曲线（实际执行 vs 严格按建议理论影子 vs 精选指数比较基准）
       navPerformance: {
         shadowStatus: "STALE", // READY | STALE | NOT_GENERATED
         shadowAsOfDate: "2026-11-20",
         actualAsOfDate: "2026-11-27",
+        defaultBenchmark: "H00985.CSI",
+        benchmarkOptions: [
+          { code: "H00985.CSI", name: "中证全指全收益", returnType: "total_return", factor: 1.32, available: true, endDate: "2026-11-27" },
+          { code: "H00300.CSI", name: "沪深300全收益", returnType: "total_return", factor: 1.18, available: true, endDate: "2026-11-27" },
+          { code: "H00905.CSI", name: "中证500全收益", returnType: "total_return", factor: 1.44, available: true, endDate: "2026-11-27" },
+          { code: "H00852.CSI", name: "中证1000全收益", returnType: "total_return", factor: 1.56, available: true, endDate: "2026-11-27" },
+          { code: "000300.SH", name: "沪深300", returnType: "price", factor: 1.00, available: true, endDate: "2026-11-27" },
+          { code: "000001.SH", name: "上证指数", returnType: "price", factor: 0.86, available: true, endDate: "2026-11-27" }
+        ],
         metrics: {
           actualReturn: "+8.42%",
           actualMaxDd: "-4.15%",

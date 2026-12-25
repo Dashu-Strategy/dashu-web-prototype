@@ -117,6 +117,7 @@
             <p>全站共享唯一一份 Raw 与 Cache；更新期间将锁定写入并全站公告暂停所有实盘扫描任务。</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="button button-secondary" id="btn-trigger-benchmark-update">仅更新基准指数</button>
             <button type="button" class="button button-primary" id="btn-trigger-data-update">立即更新行情与缓存</button>
           </div>
         </div>
@@ -135,9 +136,18 @@
             <strong>PUBLISHED · 截至 2026-12-02</strong>
           </div>
           <div class="preview-summary-card">
+            <small>比较基准指数</small>
+            <strong id="admin-benchmark-status">6/6 已就绪 · 截至 2026-12-02</strong>
+          </div>
+          <div class="preview-summary-card">
             <small>Tushare 凭据</small>
             <strong>tushare.token 已就绪</strong>
           </div>
+        </div>
+
+        <div id="benchmark-update-feedback" class="callout" hidden style="margin-top:14px;">
+          <span class="callout-icon">✓</span>
+          <div id="benchmark-update-feedback-text"></div>
         </div>
 
         <div id="data-update-block-alert" class="callout callout-danger" hidden style="margin-top:14px;">
@@ -742,6 +752,25 @@
 
       // 渲染数据更新进度面板（支持离开再返回恢复）
       const triggerDataBtn = document.getElementById("btn-trigger-data-update");
+      const triggerBenchmarkBtn = document.getElementById("btn-trigger-benchmark-update");
+      const benchmarkStatusEl = document.getElementById("admin-benchmark-status");
+      const benchmarkFeedback = document.getElementById("benchmark-update-feedback");
+      const benchmarkFeedbackText = document.getElementById("benchmark-update-feedback-text");
+
+      triggerBenchmarkBtn?.addEventListener("click", () => {
+        triggerBenchmarkBtn.disabled = true;
+        triggerBenchmarkBtn.textContent = "基准更新中...";
+        setTimeout(() => {
+          const endDate = document.getElementById("admin-latest-market-date")?.textContent?.trim() || "2026-12-02";
+          if (benchmarkStatusEl) benchmarkStatusEl.textContent = `6/6 已就绪 · 截至 ${endDate}`;
+          if (benchmarkFeedback && benchmarkFeedbackText) {
+            benchmarkFeedback.hidden = false;
+            benchmarkFeedbackText.textContent = `基准指数已更新：6/6 就绪，截至 ${endDate}（未锁定实盘扫描）`;
+          }
+          triggerBenchmarkBtn.disabled = false;
+          triggerBenchmarkBtn.textContent = "仅更新基准指数";
+        }, 250);
+      });
       const blockAlert = document.getElementById("data-update-block-alert");
       const blockText = document.getElementById("data-update-block-text");
       const progressPanel = document.getElementById("admin-data-update-progress");
