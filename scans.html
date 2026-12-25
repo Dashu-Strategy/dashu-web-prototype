@@ -161,6 +161,7 @@
               <option value="EXEMPT">策略外资产 (ETF/港股等)</option>
             </select>
           </label>
+          <button type="button" class="button button-secondary button-sm" id="btn-open-holdings-ledger">查看交易流水</button>
         </div>
         <div style="font-size:11px;color:var(--muted);">场内 ETF、港股通等非 A 股持仓由系统自动归为策略外资产，不占用策略额度，也不会触发卖出建议。</div>
       </div>
@@ -182,6 +183,7 @@
               <th scope="col">PB</th>
               <th scope="col">PE(TTM)</th>
               <th scope="col">说明备注</th>
+              <th scope="col">操作</th>
             </tr>
           </thead>
           <tbody id="holdings-tbody"></tbody>
@@ -191,7 +193,7 @@
               <td><strong>¥538,540.00</strong></td>
               <td><strong>100.00%</strong></td>
               <td colspan="2"><strong>浮盈 +¥20,470.00</strong></td>
-              <td colspan="3"></td>
+              <td colspan="4"></td>
             </tr>
           </tfoot>
         </table>
@@ -253,6 +255,46 @@
       </div>
     </footer>
   </main>
+
+  <dialog class="modal-sheet modal-wide" id="scans-ledger-dialog" aria-labelledby="scans-ledger-title">
+    <div class="modal-header-row">
+      <div>
+        <h2 id="scans-ledger-title">交易与资金流水明细</h2>
+        <p id="scans-ledger-subtitle">支持按 6 位证券代码过滤，核对持仓历次成交记录。</p>
+      </div>
+      <button type="button" class="modal-close-btn" id="close-scans-ledger-btn" aria-label="关闭流水明细">✕</button>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+      <span style="font-size:12px;color:var(--muted);" id="scans-ledger-count-tip">共 0 笔流水记录</span>
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div class="ledger-symbol-filter">
+          <input type="search" id="scans-ledger-symbol-filter" class="ledger-symbol-input" placeholder="按代码筛选如 600036" aria-label="按证券代码筛选流水">
+          <button type="button" class="button button-secondary button-sm" id="scans-ledger-symbol-clear">清除</button>
+        </div>
+        <select id="scans-ledger-type-filter" style="font-size:11px;padding:2px 8px;border:1px solid var(--line);border-radius:4px;background:var(--surface);">
+          <option value="all" selected>全部流水</option>
+          <option value="TRADE">仅看证券买卖</option>
+          <option value="CASH">仅看出入金与红利</option>
+        </select>
+      </div>
+    </div>
+    <div class="table-wrap" style="max-height:280px;overflow-y:auto;border:1px solid var(--line);border-radius:8px;">
+      <table>
+        <thead>
+          <tr>
+            <th>发生日期</th>
+            <th>业务类型</th>
+            <th>代码</th>
+            <th>证券/资金名称</th>
+            <th>成交量</th>
+            <th>价格</th>
+            <th>发生金额</th>
+          </tr>
+        </thead>
+        <tbody id="scans-ledger-tbody"></tbody>
+      </table>
+    </div>
+  </dialog>
 
   <script src="assets/prototype.js"></script>
   <script>
@@ -561,6 +603,7 @@
               <td>${h.pb}</td>
               <td>${h.peTtm}</td>
               <td><small style="color:var(--muted);">${h.note || "正常持仓"}</small></td>
+              <td><button type="button" class="button button-secondary button-sm btn-open-symbol-ledger" data-symbol="${h.symbol}">流水</button></td>
             </tr>
           `;
         }).join("");
@@ -584,6 +627,9 @@
                 <div class="m-card-metric"><small>收盘 / PB·PE</small><strong>¥${h.price} (${h.pb}/${h.peTtm})</strong></div>
               </div>
               <div class="m-card-note">${h.industry} · ${h.note || "正常持仓"}</div>
+              <div class="m-card-actions">
+                <button type="button" class="button button-secondary button-sm btn-open-symbol-ledger" data-symbol="${h.symbol}">查看流水</button>
+              </div>
             </article>
           `;
         }).join("");
@@ -626,6 +672,70 @@
       document.getElementById("filter-advice-direction").addEventListener("change", renderScanData);
       document.getElementById("search-advice-keyword").addEventListener("input", renderScanData);
       document.getElementById("filter-holdings-category").addEventListener("change", renderScanData);
+
+      const scansLedgerDialog = document.getElementById("scans-ledger-dialog");
+      const scansLedgerSymbolInput = document.getElementById("scans-ledger-symbol-filter");
+      const scansLedgerSymbolClear = document.getElementById("scans-ledger-symbol-clear");
+      const scansLedgerTypeFilter = document.getElementById("scans-ledger-type-filter");
+      const scansLedgerTbody = document.getElementById("scans-ledger-tbody");
+      const scansLedgerCountTip = document.getElementById("scans-ledger-count-tip");
+
+      function normalizeCode6(val) {
+        const raw = String(val || "").trim().toUpperCase();
+        return raw ? raw.split(".")[0] : "";
+      }
+
+      function renderScansLedger() {
+        const acc = (window.DashuApp.readState().accounts || []).find(a => a.id === currentInstance.accountId);
+        const allRows = acc?.ledger || [];
+        const codeFilter = normalizeCode6(scansLedgerSymbolInput.value);
+        const cat = scansLedgerTypeFilter.value;
+        const rows = allRows.filter(ev => {
+          if (cat !== "all" && ev.category !== cat) return false;
+          if (codeFilter && normalizeCode6(ev.symbol) !== codeFilter) return false;
+          return true;
+        });
+        scansLedgerCountTip.textContent = codeFilter
+          ? `筛选 ${codeFilter} · 共 ${rows.length} 笔流水`
+          : `共 ${rows.length} 笔流水记录`;
+        scansLedgerTbody.innerHTML = rows.length
+          ? rows.map(ev => `
+            <tr>
+              <td>${ev.date || "—"}</td>
+              <td><span class="badge ${ev.category === 'TRADE' ? 'badge-buy' : 'badge-strat'}">${ev.type || "—"}</span></td>
+              <td><code>${ev.symbol || "—"}</code></td>
+              <td>${ev.name || "—"}</td>
+              <td>${ev.qty || "—"}</td>
+              <td>${ev.price || "—"}</td>
+              <td><strong>${ev.amount || "—"}</strong></td>
+            </tr>
+          `).join("")
+          : `<tr><td colspan="7" style="text-align:center;color:var(--muted);">当前筛选条件下暂无流水记录</td></tr>`;
+      }
+
+      function openScansLedger(symbol = "") {
+        scansLedgerSymbolInput.value = normalizeCode6(symbol);
+        scansLedgerTypeFilter.value = "all";
+        renderScansLedger();
+        if (typeof scansLedgerDialog.showModal === "function") scansLedgerDialog.showModal();
+        else scansLedgerDialog.setAttribute("open", "open");
+      }
+
+      document.getElementById("btn-open-holdings-ledger")?.addEventListener("click", () => openScansLedger(""));
+      document.getElementById("tab-pane-holdings")?.addEventListener("click", (e) => {
+        const btn = e.target.closest(".btn-open-symbol-ledger");
+        if (btn) openScansLedger(btn.dataset.symbol || "");
+      });
+      document.getElementById("close-scans-ledger-btn")?.addEventListener("click", () => {
+        if (typeof scansLedgerDialog.close === "function") scansLedgerDialog.close();
+        else scansLedgerDialog.removeAttribute("open");
+      });
+      scansLedgerSymbolInput?.addEventListener("input", renderScansLedger);
+      scansLedgerSymbolClear?.addEventListener("click", () => {
+        scansLedgerSymbolInput.value = "";
+        renderScansLedger();
+      });
+      scansLedgerTypeFilter?.addEventListener("change", renderScansLedger);
 
       const scanTaskBanner = document.getElementById("scans-active-task-banner");
       const activeScan = window.DashuApp.readState().activeScanTask;
