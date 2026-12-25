@@ -336,6 +336,13 @@ def main():
         assert page.locator("#nav-curve-section").is_visible()
         assert page.locator("#nav-svg-container path[data-series='actual']").count() == 1
         assert page.locator("#nav-svg-container path[data-series='shadow']").count() == 1
+        assert page.locator("#nav-svg-container path[data-series='hs300']").count() == 1
+        assert page.locator("#nav-svg-container path[data-benchmark-code='H00985.CSI']").count() == 1
+        page.locator("#select-benchmark-code").select_option("000300.SH")
+        assert page.locator("#nav-svg-container path[data-benchmark-code='000300.SH']").count() == 1
+        assert "沪深300" in page.locator("#nav-readout-bar").inner_text()
+        assert "相对基准" in page.locator("#nav-readout-bar").inner_text()
+        page.locator("#toggle-series-hs300").uncheck()
         assert page.locator("#nav-svg-container path[data-series='hs300']").count() == 0
         page.locator("#toggle-series-hs300").check()
         assert page.locator("#nav-svg-container path[data-series='hs300']").count() == 1
@@ -745,6 +752,12 @@ def main():
 
         # 扫描运行中进入 admin.html 尝试触发数据更新，验证互斥拒绝
         page.goto(BASE + "admin.html")
+        assert page.locator("#admin-benchmark-status").is_visible()
+        page.locator("#btn-trigger-benchmark-update").click()
+        page.wait_for_function(
+            "document.getElementById('benchmark-update-feedback')?.hidden === false"
+        )
+        assert "6/6 就绪" in page.locator("#benchmark-update-feedback-text").inner_text()
         page.locator("#btn-trigger-data-update").click()
         assert page.locator("#data-update-block-alert").is_visible()
         assert "拒绝启动数据更新" in page.locator("#data-update-block-text").inner_text()

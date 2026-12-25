@@ -180,11 +180,22 @@
               <span class="nav-legend-line shadow"></span>
               <span>严格按建议执行</span>
             </label>
-            <label class="nav-legend-pill">
-              <input type="checkbox" id="toggle-series-hs300">
+            <div class="nav-legend-pill">
+              <input type="checkbox" id="toggle-series-hs300" aria-label="显示比较基准" checked>
               <span class="nav-legend-line bench"></span>
-              <span>沪深300 基准</span>
-            </label>
+              <select id="select-benchmark-code" class="nav-benchmark-select" aria-label="选择比较基准指数">
+                <optgroup label="全收益（含分红 · 同口径）">
+                  <option value="H00985.CSI" selected>中证全指全收益</option>
+                  <option value="H00300.CSI">沪深300全收益</option>
+                  <option value="H00905.CSI">中证500全收益</option>
+                  <option value="H00852.CSI">中证1000全收益</option>
+                </optgroup>
+                <optgroup label="价格指数（不含分红）">
+                  <option value="000300.SH">沪深300</option>
+                  <option value="000001.SH">上证指数</option>
+                </optgroup>
+              </select>
+            </div>
           </div>
           <span style="font-size:11px;color:var(--muted);">悬停或点击图表节点查看每日净值</span>
         </div>
@@ -202,7 +213,7 @@
       </div>
 
       <div class="nav-callout-note">
-        说明：① <strong>实际执行净值</strong> 按组合启动后的真实成交与分红计算，已剔除银证转账影响；② <strong>严格按建议曲线</strong> 模拟从同一天起完全按策略买卖的理论收益，用于对照执行偏差。
+        说明：① <strong>实际执行净值</strong> 按组合启动后的真实成交与分红计算，已剔除银证转账影响；② <strong>严格按建议曲线</strong> 模拟从同一天起完全按策略买卖的理论收益，用于对照执行偏差；③ <strong>比较基准</strong> 默认采用含股息再投资的全收益指数（与组合含分红净值同口径），也可切换至价格指数参照。
       </div>
     </section>
 
@@ -708,6 +719,47 @@
       const chkActual = document.getElementById("toggle-series-actual");
       const chkShadow = document.getElementById("toggle-series-shadow");
       const chkHs300 = document.getElementById("toggle-series-hs300");
+      const selBenchmark = document.getElementById("select-benchmark-code");
+      const BENCH_PREF_KEY = "dashu.nav.benchmark_pref.v1";
+
+      const benchmarkOptions = (navData && navData.benchmarkOptions) || [
+        { code: "H00985.CSI", name: "中证全指全收益", returnType: "total_return", factor: 1.32 },
+        { code: "H00300.CSI", name: "沪深300全收益", returnType: "total_return", factor: 1.18 },
+        { code: "H00905.CSI", name: "中证500全收益", returnType: "total_return", factor: 1.44 },
+        { code: "H00852.CSI", name: "中证1000全收益", returnType: "total_return", factor: 1.56 },
+        { code: "000300.SH", name: "沪深300", returnType: "price", factor: 1.00 },
+        { code: "000001.SH", name: "上证指数", returnType: "price", factor: 0.86 }
+      ];
+
+      function getCurrentBenchmark() {
+        const code = (selBenchmark && selBenchmark.value) || "H00985.CSI";
+        return benchmarkOptions.find(o => o.code === code) || benchmarkOptions[0];
+      }
+
+      function benchValOf(point, bench) {
+        if (point.hs300 == null) return null;
+        return 1 + (point.hs300 - 1) * (bench.factor || 1);
+      }
+
+      try {
+        const rawPref = localStorage.getItem(BENCH_PREF_KEY);
+        if (rawPref) {
+          const pref = JSON.parse(rawPref);
+          if (typeof pref.enabled === "boolean" && chkHs300) chkHs300.checked = pref.enabled;
+          if (pref.code && selBenchmark && benchmarkOptions.some(o => o.code === pref.code)) {
+            selBenchmark.value = pref.code;
+          }
+        }
+      } catch (_) {}
+
+      function saveBenchPref() {
+        try {
+          localStorage.setItem(BENCH_PREF_KEY, JSON.stringify({
+            enabled: Boolean(chkHs300 && chkHs300.checked),
+            code: (selBenchmark && selBenchmark.value) || "H00985.CSI"
+          }));
+        } catch (_) {}
+      }
 
       let focusedIdx = -1;
 
@@ -741,8 +793,14 @@
           `统计区间：${currentInstance.baselineDate} 至 ${navData.actualAsOfDate} · 起始净值 1.0000`;
 
         const m = navData.metrics;
+        const bench = getCurrentBenchmark();
+        const lastPt = navData.points[navData.points.length - 1];
+        const lastBenchVal = lastPt ? benchValOf(lastPt, bench) : null;
+        const excessText = (chkHs300 && chkHs300.checked && lastPt && lastBenchVal != null)
+          ? ` · 较${bench.name} ${(lastPt.actual - lastBenchVal) >= 0 ? "+" : ""}${((lastPt.actual - lastBenchVal) * 100).toFixed(2)}%`
+          : "";
         document.getElementById("nav-stat-actual").textContent = m.actualReturn;
-        document.getElementById("nav-stat-actual-dd").textContent = `最大回撤 ${m.actualMaxDd}`;
+        document.getElementById("nav-stat-actual-dd").textContent = `最大回撤 ${m.actualMaxDd}${excessText}`;
         document.getElementById("nav-stat-shadow").textContent = m.shadowReturn;
         document.getElementById("nav-stat-shadow-dd").textContent = `最大回撤 ${m.shadowMaxDd}`;
         document.getElementById("nav-stat-gap").textContent = m.executionGap;
@@ -791,8 +849,10 @@
         const shadowHtml = p.shadow != null
           ? `<span>严格按建议: <strong style="color:var(--gold);">${p.shadow.toFixed(4)}</strong> (${p.shadowEquity})</span>`
           : "";
-        const benchHtml = chkHs300.checked
-          ? `<span>沪深300: <strong>${p.hs300.toFixed(4)}</strong></span>`
+        const bench = getCurrentBenchmark();
+        const bVal = benchValOf(p, bench);
+        const benchHtml = (chkHs300.checked && bVal != null)
+          ? `<span>${bench.name}: <strong>${bVal.toFixed(4)}</strong></span><span>相对基准: <strong class="${p.actual - bVal >= 0 ? 'gain-text' : 'loss-text'}">${p.actual - bVal >= 0 ? '+' : ''}${((p.actual - bVal) * 100).toFixed(2)}%</strong></span>`
           : "";
         readoutBar.innerHTML = `
           <span>日期: <strong>${p.date}</strong></span>
@@ -811,12 +871,16 @@
         const showActual = chkActual.checked;
         const showShadow = chkShadow.checked;
         const showHs300 = chkHs300.checked;
+        const bench = getCurrentBenchmark();
 
         const vals = [];
         pts.forEach(p => {
           if (showActual && p.actual != null) vals.push(p.actual);
           if (showShadow && p.shadow != null) vals.push(p.shadow);
-          if (showHs300 && p.hs300 != null) vals.push(p.hs300);
+          if (showHs300) {
+            const bv = benchValOf(p, bench);
+            if (bv != null) vals.push(bv);
+          }
         });
         if (vals.length === 0) vals.push(0.98, 1.02);
 
@@ -858,7 +922,13 @@
 
         let pathsSvg = "";
         if (showHs300) {
-          pathsSvg += `<path data-series="hs300" d="${buildPath('hs300')}" fill="none" stroke="#8b9b95" stroke-width="1.6" stroke-dasharray="3 3" />`;
+          let dBench = "";
+          pts.forEach((p, i) => {
+            const bv = benchValOf(p, bench);
+            if (bv == null) return;
+            dBench += (dBench === "" ? "M " : " L ") + `${xOf(i).toFixed(1)} ${yOf(bv).toFixed(1)}`;
+          });
+          pathsSvg += `<path data-series="hs300" data-benchmark-code="${bench.code}" d="${dBench}" fill="none" stroke="#8b9b95" stroke-width="1.6" stroke-dasharray="3 3" />`;
         }
         if (showShadow) {
           pathsSvg += `<path data-series="shadow" d="${buildPath('shadow')}" fill="none" stroke="#a97824" stroke-width="2.2" stroke-dasharray="6 4" />`;
@@ -883,8 +953,11 @@
         if (showShadow && fp.shadow != null) {
           focusSvg += `<circle cx="${fx}" cy="${yOf(fp.shadow).toFixed(1)}" r="4.5" fill="#a97824" stroke="#fff" stroke-width="1.5" />`;
         }
-        if (showHs300 && fp.hs300 != null) {
-          focusSvg += `<circle cx="${fx}" cy="${yOf(fp.hs300).toFixed(1)}" r="3.5" fill="#8b9b95" stroke="#fff" stroke-width="1.5" />`;
+        if (showHs300) {
+          const fbv = benchValOf(fp, bench);
+          if (fbv != null) {
+            focusSvg += `<circle cx="${fx}" cy="${yOf(fbv).toFixed(1)}" r="3.5" fill="#8b9b95" stroke="#fff" stroke-width="1.5" />`;
+          }
         }
 
         const sliceW = pw / Math.max(pts.length - 1, 1);
@@ -916,8 +989,18 @@
         updateReadout(focusedIdx);
       }
 
-      [chkActual, chkShadow, chkHs300].forEach(el => {
+      [chkActual, chkShadow].forEach(el => {
         el?.addEventListener("change", () => renderNavChart());
+      });
+      chkHs300?.addEventListener("change", () => {
+        saveBenchPref();
+        updateNavSummaryAndStatus();
+        renderNavChart();
+      });
+      selBenchmark?.addEventListener("change", () => {
+        saveBenchPref();
+        updateNavSummaryAndStatus();
+        renderNavChart();
       });
 
       refreshBtn?.addEventListener("click", () => {
