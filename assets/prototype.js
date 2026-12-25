@@ -766,16 +766,54 @@
   ];
 
   // 环境标识：DEV / UAT / PROD；发布版本与 git 信息作为次级信息
+  const readMetaSha = () => {
+    const el = document.querySelector('meta[name="dashu-proto-sha"]');
+    return (el && el.getAttribute("content") || "").trim() || "local";
+  };
+
+  const applyEnvBadgeMeta = (badge, sha, builtAt) => {
+    const label = sha || "local";
+    const lines = ["环境：PROTOTYPE", "Web：prototype", `Git：${label}`];
+    if (builtAt) lines.push(`构建：${builtAt}`);
+    badge.title = lines.join("\n");
+    const meta = badge.querySelector(".env-badge-meta");
+    if (meta) meta.textContent = `proto · ${label}`;
+  };
+
   const renderEnvBadge = () => {
     const topbar = document.querySelector(".topbar");
     if (!topbar || topbar.querySelector(".env-badge")) return;
     const badge = document.createElement("span");
     badge.className = "env-badge";
-    badge.title = "环境：DEV\nWeb：dev\nGit：local";
-    badge.innerHTML = '<span class="env-badge-dot"></span><strong>DEV</strong><span class="env-badge-meta">web-dev · local</span>';
+    const metaSha = readMetaSha();
+    badge.innerHTML = '<span class="env-badge-dot"></span><strong>PROTO</strong><span class="env-badge-meta"></span>';
+    applyEnvBadgeMeta(badge, metaSha, "");
     const actions = topbar.querySelector(".top-actions");
     if (actions) topbar.insertBefore(badge, actions);
     else topbar.appendChild(badge);
+
+    // 线上访问时拉取最新 version.json（no-store）：更新徽章并自动避开过期 HTML 缓存
+    if (location.protocol === "http:" || location.protocol === "https:") {
+      fetch(`assets/version.json?t=${Date.now()}`, { cache: "no-store" })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((info) => {
+          if (!info || !info.sha) return;
+          applyEnvBadgeMeta(badge, info.sha, info.built_at || "");
+          if (metaSha !== "local" && info.sha !== metaSha) {
+            const guardKey = "dashu.proto.reloaded_sha";
+            try {
+              if (sessionStorage.getItem(guardKey) === info.sha) return;
+              sessionStorage.setItem(guardKey, info.sha);
+            } catch (_) {
+              return;
+            }
+            const nextUrl = new URL(location.href);
+            nextUrl.searchParams.set("_v", info.sha);
+            location.replace(nextUrl.toString());
+          }
+        })
+        .catch(() => { /* 本地无 version.json 或离线时保持 local */ });
+    }
   };
   renderEnvBadge();
 

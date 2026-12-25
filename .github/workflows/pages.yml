@@ -1,0 +1,63 @@
+name: Deploy Prototype to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build _site with commit SHA and cache-busting query params
+        run: |
+          SHORT_SHA="$(git rev-parse --short HEAD)"
+          FULL_SHA="$(git rev-parse HEAD)"
+          BUILT_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+          rm -rf _site
+          mkdir -p _site
+          cp -R assets *.html .nojekyll _site/
+          printf '{"sha":"%s","full_sha":"%s","built_at":"%s"}\n' \
+            "$SHORT_SHA" "$FULL_SHA" "$BUILT_AT" > _site/assets/version.json
+          python3 - "$SHORT_SHA" <<'PY'
+          import pathlib, re, sys
+          sha = sys.argv[1]
+          meta_tag = f'<meta name="dashu-proto-sha" content="{sha}">'
+          for html_path in sorted(pathlib.Path("_site").glob("*.html")):
+              text = html_path.read_text(encoding="utf-8")
+              if 'name="dashu-proto-sha"' not in text:
+                  text = text.replace("</head>", f"  {meta_tag}\n</head>", 1)
+              text = re.sub(
+                  r'((?:href|src)="assets/[^"?#]+\.(?:css|js))(?:\?v=[^"#]*)?(")',
+                  rf'\1?v={sha}\2',
+                  text,
+              )
+              html_path.write_text(text, encoding="utf-8")
+          PY
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
