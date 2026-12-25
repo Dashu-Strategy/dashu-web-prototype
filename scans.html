@@ -161,9 +161,8 @@
               <option value="EXEMPT">策略外资产 (ETF/港股等)</option>
             </select>
           </label>
-          <button type="button" class="button button-secondary button-sm" id="btn-open-holdings-ledger">查看交易流水</button>
         </div>
-        <div style="font-size:11px;color:var(--muted);">场内 ETF、港股通等非 A 股持仓由系统自动归为策略外资产，不占用策略额度，也不会触发卖出建议。</div>
+        <button type="button" class="button button-secondary button-sm" id="btn-open-holdings-ledger">查看交易流水</button>
       </div>
 
       <div class="table-wrap desktop-only-table">
@@ -183,22 +182,24 @@
               <th scope="col">PB</th>
               <th scope="col">PE(TTM)</th>
               <th scope="col">说明备注</th>
-              <th scope="col">操作</th>
             </tr>
           </thead>
           <tbody id="holdings-tbody"></tbody>
           <tfoot>
             <tr class="summary-row">
-              <td colspan="6" style="text-align:right;"><strong>持仓总计：</strong></td>
+              <td><strong>持仓总计</strong></td>
+              <td colspan="5"></td>
               <td><strong>¥538,540.00</strong></td>
               <td><strong>100.00%</strong></td>
-              <td colspan="2"><strong>浮盈 +¥20,470.00</strong></td>
-              <td colspan="4"></td>
+              <td></td>
+              <td><strong>+¥20,470.00</strong></td>
+              <td colspan="3"></td>
             </tr>
           </tfoot>
         </table>
       </div>
       <div id="holdings-mobile-list" class="mobile-card-list"></div>
+      <p class="holdings-footnote">说明：场内 ETF、港股通等非 A 股持仓由系统自动归为策略外资产，不占用策略额度，也不会触发卖出建议；点击证券代码或名称可查看该标的交易流水。</p>
     </section>
 
     <!-- 页签 3：筛选过程说明 -->
@@ -590,8 +591,8 @@
           const pnlClass = h.pnl.startsWith("+") ? "gain-text" : h.pnl.startsWith("-") ? "loss-text" : "";
           return `
             <tr>
-              <td><code>${h.symbol}</code></td>
-              <td><strong>${h.name}</strong></td>
+              <td><button type="button" class="symbol-ledger-link btn-open-symbol-ledger" data-symbol="${h.symbol}" title="点击查看该标的交易流水"><code>${h.symbol}</code></button></td>
+              <td><button type="button" class="symbol-ledger-link btn-open-symbol-ledger" data-symbol="${h.symbol}" title="点击查看该标的交易流水"><strong>${h.name}</strong></button></td>
               <td><span class="badge ${isExempt ? "badge-exempt" : "badge-strat"}">${h.category}</span></td>
               <td>${h.industry}</td>
               <td>${h.qty.toLocaleString()} 股</td>
@@ -603,7 +604,6 @@
               <td>${h.pb}</td>
               <td>${h.peTtm}</td>
               <td><small style="color:var(--muted);">${h.note || "正常持仓"}</small></td>
-              <td><button type="button" class="button button-secondary button-sm btn-open-symbol-ledger" data-symbol="${h.symbol}">流水</button></td>
             </tr>
           `;
         }).join("");
@@ -615,8 +615,8 @@
             <article class="m-card">
               <div class="m-card-head">
                 <div class="m-card-title">
-                  <span>${h.name}</span>
-                  <code>${h.symbol}</code>
+                  <button type="button" class="symbol-ledger-link btn-open-symbol-ledger" data-symbol="${h.symbol}" title="点击查看该标的交易流水"><span>${h.name}</span></button>
+                  <button type="button" class="symbol-ledger-link btn-open-symbol-ledger" data-symbol="${h.symbol}" title="点击查看该标的交易流水"><code>${h.symbol}</code></button>
                 </div>
                 <span class="badge ${isExempt ? "badge-exempt" : "badge-strat"}">${h.category}</span>
               </div>
@@ -627,9 +627,6 @@
                 <div class="m-card-metric"><small>收盘 / PB·PE</small><strong>¥${h.price} (${h.pb}/${h.peTtm})</strong></div>
               </div>
               <div class="m-card-note">${h.industry} · ${h.note || "正常持仓"}</div>
-              <div class="m-card-actions">
-                <button type="button" class="button button-secondary button-sm btn-open-symbol-ledger" data-symbol="${h.symbol}">查看流水</button>
-              </div>
             </article>
           `;
         }).join("");
