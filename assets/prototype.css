@@ -1720,3 +1720,14 @@ dialog.modal-sheet .modal-actions { display: flex; justify-content: flex-end; ga
   width: 140px; font-size: 11px; padding: 2px 8px;
   border: 1px solid var(--line); border-radius: 4px; background: var(--surface);
 }
+.symbol-ledger-link {
+  background: none; border: 0; padding: 0; margin: 0; font: inherit;
+  color: inherit; cursor: pointer; text-align: left;
+  text-decoration: none;
+}
+.symbol-ledger-link:hover, .symbol-ledger-link:focus-visible {
+  color: var(--green); text-decoration: underline;
+}
+.holdings-footnote {
+  margin: 10px 0 0; font-size: 11.5px; color: var(--muted); line-height: 1.5;
+}
