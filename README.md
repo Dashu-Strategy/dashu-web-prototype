@@ -45,3 +45,5 @@ python3 -m http.server 4173 --directory docs/interactive-prototype
 ```bash
 CHROMIUM_PATH="/path/to/Chromium" .venv/bin/python docs/interactive-prototype/interaction-smoke.py
 ```
+
+> GitHub Pages 通过 `.github/workflows/pages.yml` 自动构建，写入 `assets/version.json` 并为静态资源追加 `?v=<short-sha>`。
