@@ -410,6 +410,19 @@ def main():
         assert page.locator("#holdings-tbody tr").count() == 6
         assert page.locator("#holdings-tbody").inner_text().find("沪深300ETF") != -1
         assert page.locator("#holdings-tbody").inner_text().find("腾讯控股") != -1
+        # 验证表头查看交易流水与行内按代码过滤弹窗
+        page.locator("#btn-open-holdings-ledger").click()
+        assert page.locator("#scans-ledger-dialog").is_visible()
+        assert page.locator("#scans-ledger-symbol-filter").input_value() == ""
+        page.locator("#close-scans-ledger-btn").click()
+        assert not page.locator("#scans-ledger-dialog").is_visible()
+        first_sym = page.locator("#holdings-tbody .btn-open-symbol-ledger").first.get_attribute("data-symbol") or ""
+        page.locator("#holdings-tbody .btn-open-symbol-ledger").first.click()
+        assert page.locator("#scans-ledger-dialog").is_visible()
+        assert page.locator("#scans-ledger-symbol-filter").input_value() == first_sym.split(".")[0]
+        page.locator("#scans-ledger-symbol-clear").click()
+        assert page.locator("#scans-ledger-symbol-filter").input_value() == ""
+        page.locator("#close-scans-ledger-btn").click()
 
         # 切换到信号漏斗
         page.locator("#tab-btn-diagnostics").click()
@@ -490,6 +503,8 @@ def main():
         # (6) 实例与策略管理 (instances.html)
         page.goto(BASE + "instances.html")
         assert page.locator("#instances-tbody tr").count() == 2
+        assert page.locator("#instances-tbody .instance-alias-name").count() == 2
+        assert page.locator("#instances-tbody .instance-alias-tags").count() == 2
 
         # 切换到策略库
         page.locator("#tab-btn-strategies").click()

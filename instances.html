@@ -659,9 +659,11 @@ cash_summary:
           return `
             <tr>
               <td>
-                <strong>${inst.name}</strong>
-                <span class="badge ${inst.intakeMode === 'MANUAL' ? 'badge-strat' : 'badge-gray'}" style="margin-left:6px;">${inst.intakeMode === 'MANUAL' ? '手工记账' : '流水导入'}</span>
-                ${inst.id === state.activeInstanceId ? '<span class="badge badge-ready" style="margin-left:6px;">当前工作台</span>' : ''}
+                <div class="instance-alias-name"><strong>${inst.name}</strong></div>
+                <div class="instance-alias-tags">
+                  <span class="badge ${inst.intakeMode === 'MANUAL' ? 'badge-strat' : 'badge-gray'}">${inst.intakeMode === 'MANUAL' ? '手工记账' : '流水导入'}</span>
+                  ${inst.id === state.activeInstanceId ? '<span class="badge badge-ready">当前工作台</span>' : ''}
+                </div>
               </td>
               <td>
                 <span class="badge badge-strat">${inst.strategy}</span>
