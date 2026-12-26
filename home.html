@@ -224,15 +224,25 @@
         <p>选择目标交易日，系统将结合最新持仓与行情自动生成交易建议。</p>
 
         <div class="form-group">
-          <label for="scan-target-date">目标交易日</label>
-          <input type="date" id="scan-target-date" value="2026-11-28" required>
-          <small id="scan-date-hint">账户最新快照日期：2026-11-27</small>
-        </div>
-
-        <div class="form-group">
-          <label for="scan-end-date">结束交易日（可选，留空仅扫单日）</label>
-          <input type="date" id="scan-end-date">
-          <small id="scan-range-hint">DEV/UAT 支持顺推补跑历史日期（单次最多 20 个交易日），PRD 不开放。</small>
+          <label>扫描交易日 / 日期区间</label>
+          <div class="range-picker-display">
+            <span id="scan-range-summary">2026-11-28（单日）</span>
+            <button type="button" class="button button-secondary button-sm" id="scan-range-clear-end" hidden>改为单日</button>
+          </div>
+          <input type="hidden" id="scan-target-date" value="2026-11-28" required>
+          <input type="hidden" id="scan-end-date" value="">
+          <div class="range-picker-box" id="scan-range-calendar">
+            <div class="range-picker-head">
+              <button type="button" class="range-picker-nav" id="scan-cal-prev" aria-label="上个月">‹</button>
+              <span id="scan-cal-title">2026年11月</span>
+              <button type="button" class="range-picker-nav" id="scan-cal-next" aria-label="下个月">›</button>
+            </div>
+            <div class="range-picker-weekdays">
+              <span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span>
+            </div>
+            <div class="range-picker-grid" id="scan-cal-grid"></div>
+          </div>
+          <small id="scan-date-hint">账户最新快照日期：2026-11-27 · 点击首尾日期连续选择区间（单次最多 20 个交易日）</small>
         </div>
 
         <div id="scan-dialog-warning-box" class="callout callout-warn" hidden>
@@ -635,7 +645,109 @@
       openBtn?.addEventListener("click", () => {
         const latest = readState();
         if (latest.activeDataUpdateTask || (latest.activeScanTask && latest.activeScanTask.instanceId === currentInstance.id)) return;
+        calMonth = (dateInput.value || "2026-11-28").slice(0, 7);
+        endDateInput.value = "";
+        hoverIso = "";
+        renderRangeCal();
         dialog.showModal();
+        checkScanDate();
+      });
+
+      const endDateInput = document.getElementById("scan-end-date");
+      const rangeSummary = document.getElementById("scan-range-summary");
+      const clearEndBtn = document.getElementById("scan-range-clear-end");
+      const calTitle = document.getElementById("scan-cal-title");
+      const calGrid = document.getElementById("scan-cal-grid");
+      let calMonth = (dateInput.value || "2026-11-28").slice(0, 7);
+      let hoverIso = "";
+      let pickPhase = "start";
+
+      function shiftYM(ym, delta) {
+        const [y, m] = ym.split("-").map(Number);
+        const dt = new Date(Date.UTC(y, m - 1 + delta, 1));
+        return `${dt.getUTCFullYear()}-${String(dt.getUTCMonth() + 1).padStart(2, "0")}`;
+      }
+
+      function renderRangeCal() {
+        const [y, m] = calMonth.split("-").map(Number);
+        calTitle.textContent = `${y}年${String(m).padStart(2, "0")}月`;
+        const s = dateInput.value;
+        const e = endDateInput.value;
+        if (s && e && e !== s) {
+          rangeSummary.textContent = `${s} → ${e}`;
+          clearEndBtn.hidden = false;
+        } else if (s) {
+          rangeSummary.textContent = `${s}（单日）`;
+          clearEndBtn.hidden = true;
+        } else {
+          rangeSummary.textContent = "请选择日期";
+          clearEndBtn.hidden = true;
+        }
+        const previewEnd = (!e && pickPhase === "end" && hoverIso) ? hoverIso : e;
+        const rStart = s && previewEnd ? (s <= previewEnd ? s : previewEnd) : s;
+        const rEnd = s && previewEnd ? (s <= previewEnd ? previewEnd : s) : s;
+        const firstDay = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
+        const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+        let html = "";
+        for (let i = 0; i < firstDay; i += 1) html += '<span class="range-picker-empty"></span>';
+        for (let d = 1; d <= days; d += 1) {
+          const iso = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+          const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+          const cls = ["range-day-btn"];
+          if (wd === 0 || wd === 6) cls.push("is-weekend");
+          if (rStart && iso === rStart) cls.push("is-range-start");
+          if (rEnd && iso === rEnd) cls.push("is-range-end");
+          if (rStart && rEnd && iso > rStart && iso < rEnd) cls.push("is-in-range");
+          html += `<button type="button" class="${cls.join(" ")}" data-iso="${iso}">${d}</button>`;
+        }
+        calGrid.innerHTML = html;
+      }
+
+      function updateRangeClasses() {
+        const s = dateInput.value;
+        const e = endDateInput.value;
+        const previewEnd = (!e && pickPhase === "end" && hoverIso) ? hoverIso : e;
+        const rStart = s && previewEnd ? (s <= previewEnd ? s : previewEnd) : s;
+        const rEnd = s && previewEnd ? (s <= previewEnd ? previewEnd : s) : s;
+        calGrid.querySelectorAll(".range-day-btn").forEach((btn) => {
+          const iso = btn.dataset.iso;
+          btn.classList.toggle("is-range-start", Boolean(rStart && iso === rStart));
+          btn.classList.toggle("is-range-end", Boolean(rEnd && iso === rEnd));
+          btn.classList.toggle("is-in-range", Boolean(rStart && rEnd && iso > rStart && iso < rEnd));
+        });
+      }
+
+      document.getElementById("scan-cal-prev")?.addEventListener("click", () => { calMonth = shiftYM(calMonth, -1); renderRangeCal(); });
+      document.getElementById("scan-cal-next")?.addEventListener("click", () => { calMonth = shiftYM(calMonth, 1); renderRangeCal(); });
+      clearEndBtn?.addEventListener("click", () => { endDateInput.value = ""; pickPhase = "start"; renderRangeCal(); checkScanDate(); });
+      calGrid?.addEventListener("mouseover", (ev) => {
+        const btn = ev.target.closest(".range-day-btn");
+        if (btn && pickPhase === "end" && hoverIso !== btn.dataset.iso) {
+          hoverIso = btn.dataset.iso;
+          updateRangeClasses();
+        }
+      });
+      calGrid?.addEventListener("click", (ev) => {
+        const btn = ev.target.closest(".range-day-btn");
+        if (!btn) return;
+        const iso = btn.dataset.iso;
+        if (pickPhase === "start" || !dateInput.value) {
+          dateInput.value = iso;
+          endDateInput.value = "";
+          pickPhase = "end";
+        } else {
+          if (iso < dateInput.value) {
+            endDateInput.value = dateInput.value;
+            dateInput.value = iso;
+          } else if (iso === dateInput.value) {
+            endDateInput.value = "";
+          } else {
+            endDateInput.value = iso;
+          }
+          pickPhase = "start";
+          hoverIso = "";
+        }
+        renderRangeCal();
         checkScanDate();
       });
 
