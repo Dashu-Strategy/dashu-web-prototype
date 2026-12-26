@@ -224,7 +224,7 @@
         <p>选择目标交易日，系统将结合最新持仓与行情自动生成交易建议。</p>
 
         <div class="form-group">
-          <label>扫描交易日 / 日期区间</label>
+          <label>手动触发实盘扫描的日期区间</label>
           <div class="range-picker-display">
             <span id="scan-range-summary">2026-11-28（单日）</span>
             <button type="button" class="button button-secondary button-sm" id="scan-range-clear-end" hidden>改为单日</button>
@@ -727,6 +727,16 @@
           updateRangeClasses();
         }
       });
+      const calBox = document.getElementById("scan-range-calendar");
+      calBox?.addEventListener("click", (ev) => {
+        if (ev.target.closest(".range-day-btn") || ev.target.closest(".range-picker-nav")) return;
+        dateInput.value = "";
+        endDateInput.value = "";
+        pickPhase = "start";
+        hoverIso = "";
+        renderRangeCal();
+        confirmBtn.disabled = true;
+      });
       calGrid?.addEventListener("click", (ev) => {
         const btn = ev.target.closest(".range-day-btn");
         if (!btn) return;
@@ -735,6 +745,15 @@
           dateInput.value = iso;
           endDateInput.value = "";
           pickPhase = "end";
+        } else if (pickPhase === "done") {
+          const rEnd = endDateInput.value || dateInput.value;
+          if (iso < dateInput.value || iso > rEnd) {
+            dateInput.value = iso;
+            endDateInput.value = "";
+            pickPhase = "end";
+          } else {
+            return;
+          }
         } else {
           if (iso < dateInput.value) {
             endDateInput.value = dateInput.value;
@@ -744,7 +763,7 @@
           } else {
             endDateInput.value = iso;
           }
-          pickPhase = "start";
+          pickPhase = "done";
           hoverIso = "";
         }
         renderRangeCal();
