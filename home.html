@@ -223,9 +223,6 @@
         <h2>手动触发实盘扫描的日期区间</h2>
 
         <div class="form-group">
-          <div class="range-picker-display">
-            <span id="scan-range-summary">2026-11-28（单日）</span>
-          </div>
           <input type="hidden" id="scan-target-date" value="2026-11-28" required>
           <input type="hidden" id="scan-end-date" value="">
           <div class="range-picker-box" id="scan-range-calendar">
@@ -651,7 +648,6 @@
       });
 
       const endDateInput = document.getElementById("scan-end-date");
-      const rangeSummary = document.getElementById("scan-range-summary");
       const calTitle = document.getElementById("scan-cal-title");
       const calGrid = document.getElementById("scan-cal-grid");
       let calMonth = (dateInput.value || "2026-11-28").slice(0, 7);
@@ -669,13 +665,6 @@
         calTitle.textContent = `${y}年${String(m).padStart(2, "0")}月`;
         const s = dateInput.value;
         const e = endDateInput.value;
-        if (s && e && e !== s) {
-          rangeSummary.textContent = `${s} → ${e}`;
-        } else if (s) {
-          rangeSummary.textContent = `${s}（单日）`;
-        } else {
-          rangeSummary.textContent = "请选择日期";
-        }
         const previewEnd = (!e && pickPhase === "end" && hoverIso) ? hoverIso : e;
         const rStart = s && previewEnd ? (s <= previewEnd ? s : previewEnd) : s;
         const rEnd = s && previewEnd ? (s <= previewEnd ? previewEnd : s) : s;
