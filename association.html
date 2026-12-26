@@ -1563,7 +1563,7 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
                     <span style="font-weight:600;color:var(--green-deep);">${fill.amount}</span>
                   </div>
                   <div style="font-size:11px;color:var(--muted);margin-top:2px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px;">
-                    <span>成交编号：<code>${fill.fillId}</code> · 成交价 ¥${fill.price}</span>
+                    <span>成交编号：<code title="${fill.fillId}">${shortEventId(fill.fillId)}</code> · 成交价 ¥${fill.price}</span>
                     <span style="display:inline-flex;align-items:center;gap:6px;">
                       ${occupiedByOther ? `<span class="badge badge-gray">已关联至 ${occupiedByOther.scanDate} 建议 (不可重复占用)</span>` : ''}
                       ${canDeleteManual ? `<button type="button" class="button button-sm button-secondary" style="color:var(--red);padding:2px 8px;font-size:11px;" data-delete-manual-fill="${fill.fillId}">删除</button>` : ''}
@@ -1897,7 +1897,7 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
         if (!target || !delFillDialog) return;
         pendingDeleteFillId = fillId;
         if (delFillBody) {
-          delFillBody.textContent = `确认删除未关联的手工成交：${target.date} ${target.symbol} ${target.name}（${target.direction === "BUY" ? "买入" : "卖出"} ${target.qty} 股 · ¥${target.price}，编号 ${target.fillId}）？`;
+          delFillBody.textContent = `确认删除未关联的手工成交：${target.date} ${target.symbol} ${target.name}（${target.direction === "BUY" ? "买入" : "卖出"} ${target.qty} 股 · ¥${target.price}，编号 ${shortEventId(target.fillId)}）？`;
         }
         delFillDialog.showModal();
       }
@@ -1923,7 +1923,7 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
           renderAdviceDetail();
           const fb = document.getElementById("assoc-feedback");
           fb.style.color = "var(--green)";
-          fb.textContent = `✓ 已删除未关联手工成交 ${fillId}`;
+          fb.textContent = `✓ 已删除未关联手工成交 ${shortEventId(fillId)}`;
         }
       });
 
@@ -2001,12 +2001,17 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
       // 4. 渲染非建议交易表与移动端卡片
       const unlinkedTbody = document.getElementById("unlinked-tbody");
       const unlinkedMobList = document.getElementById("unlinked-mobile-list");
+      function shortEventId(id) {
+        const text = String(id || "");
+        return text.length > 12 ? text.slice(0, 8) : text;
+      }
+
       const unlinkedList = currentInstance.unlinkedFills || [];
       document.getElementById("unlinked-count-badge").textContent = `${unlinkedList.length} 笔自主交易`;
 
       unlinkedTbody.innerHTML = unlinkedList.map(item => `
         <tr>
-          <td><code>${item.fillId}</code></td>
+          <td><code title="${item.fillId}">${shortEventId(item.fillId)}</code></td>
           <td><code>${item.symbol}</code></td>
           <td><strong>${item.name}</strong></td>
           <td><span class="badge ${item.direction === 'BUY' ? 'badge-buy' : 'badge-sell'}">${item.direction === 'BUY' ? '买入' : '卖出'}</span></td>
@@ -2031,7 +2036,7 @@ cash,2026-11-28,CNY,ACC1,,,,,,,,,177034.65,,2026-11-01,2026-11-28
             <div class="m-card-metric"><small>成交金额</small><strong>${item.amount}</strong></div>
             <div class="m-card-metric"><small>成交数量</small><strong>${item.qty} 股</strong></div>
           </div>
-          <div class="m-card-note"><code>${item.fillId}</code> · ${item.note}</div>
+          <div class="m-card-note"><code title="${item.fillId}">${shortEventId(item.fillId)}</code> · ${item.note}</div>
         </article>
       `).join("");
 
