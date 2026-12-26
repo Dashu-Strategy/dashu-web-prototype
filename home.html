@@ -225,7 +225,6 @@
         <div class="form-group">
           <div class="range-picker-display">
             <span id="scan-range-summary">2026-11-28（单日）</span>
-            <button type="button" class="button button-secondary button-sm" id="scan-range-clear-end" hidden>改为单日</button>
           </div>
           <input type="hidden" id="scan-target-date" value="2026-11-28" required>
           <input type="hidden" id="scan-end-date" value="">
@@ -653,7 +652,6 @@
 
       const endDateInput = document.getElementById("scan-end-date");
       const rangeSummary = document.getElementById("scan-range-summary");
-      const clearEndBtn = document.getElementById("scan-range-clear-end");
       const calTitle = document.getElementById("scan-cal-title");
       const calGrid = document.getElementById("scan-cal-grid");
       let calMonth = (dateInput.value || "2026-11-28").slice(0, 7);
@@ -673,13 +671,10 @@
         const e = endDateInput.value;
         if (s && e && e !== s) {
           rangeSummary.textContent = `${s} → ${e}`;
-          clearEndBtn.hidden = false;
         } else if (s) {
           rangeSummary.textContent = `${s}（单日）`;
-          clearEndBtn.hidden = true;
         } else {
           rangeSummary.textContent = "请选择日期";
-          clearEndBtn.hidden = true;
         }
         const previewEnd = (!e && pickPhase === "end" && hoverIso) ? hoverIso : e;
         const rStart = s && previewEnd ? (s <= previewEnd ? s : previewEnd) : s;
@@ -717,7 +712,6 @@
 
       document.getElementById("scan-cal-prev")?.addEventListener("click", () => { calMonth = shiftYM(calMonth, -1); renderRangeCal(); });
       document.getElementById("scan-cal-next")?.addEventListener("click", () => { calMonth = shiftYM(calMonth, 1); renderRangeCal(); });
-      clearEndBtn?.addEventListener("click", () => { endDateInput.value = ""; pickPhase = "start"; renderRangeCal(); checkScanDate(); });
       calGrid?.addEventListener("mouseover", (ev) => {
         const btn = ev.target.closest(".range-day-btn");
         if (btn && pickPhase === "end" && hoverIso !== btn.dataset.iso) {
