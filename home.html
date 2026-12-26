@@ -681,7 +681,10 @@
         const rEnd = s && previewEnd ? (s <= previewEnd ? previewEnd : s) : s;
         const firstDay = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
         const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
-        const minSelectable = currentInstance.latestScanDate || currentInstance.snapshotDate || "";
+        const isIsoDate = (v) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v);
+        const minSelectable = isIsoDate(currentInstance.latestScanDate)
+          ? currentInstance.latestScanDate
+          : (isIsoDate(currentInstance.snapshotDate) ? currentInstance.snapshotDate : "");
         const maxSelectable = "2026-11-28";
         let html = "";
         for (let i = 0; i < firstDay; i += 1) html += '<span class="range-picker-empty"></span>';
