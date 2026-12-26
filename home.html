@@ -229,6 +229,12 @@
           <small id="scan-date-hint">账户最新快照日期：2026-11-27</small>
         </div>
 
+        <div class="form-group">
+          <label for="scan-end-date">结束交易日（可选，留空仅扫单日）</label>
+          <input type="date" id="scan-end-date">
+          <small id="scan-range-hint">DEV/UAT 支持顺推补跑历史日期（单次最多 20 个交易日），PRD 不开放。</small>
+        </div>
+
         <div id="scan-dialog-warning-box" class="callout callout-warn" hidden>
           <span class="callout-icon">!</span>
           <div id="scan-dialog-warning-text"></div>
