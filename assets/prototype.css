@@ -1768,4 +1768,8 @@ dialog.modal-sheet .modal-actions { display: flex; justify-content: flex-end; ga
 }
 .range-day-btn.is-range-start:not(.is-range-end) { border-radius: 4px 0 0 4px; }
 .range-day-btn.is-range-end:not(.is-range-start) { border-radius: 0 4px 4px 0; }
+.range-day-btn.is-disabled,
+.range-day-btn:disabled {
+  color: var(--muted); opacity: 0.4; cursor: not-allowed; pointer-events: none;
+}
 .range-picker-empty { height: 26px; }
