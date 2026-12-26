@@ -681,17 +681,21 @@
         const rEnd = s && previewEnd ? (s <= previewEnd ? previewEnd : s) : s;
         const firstDay = new Date(Date.UTC(y, m - 1, 1)).getUTCDay();
         const days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+        const minSelectable = currentInstance.latestScanDate || currentInstance.snapshotDate || "";
+        const maxSelectable = "2026-11-28";
         let html = "";
         for (let i = 0; i < firstDay; i += 1) html += '<span class="range-picker-empty"></span>';
         for (let d = 1; d <= days; d += 1) {
           const iso = `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
           const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+          const isDisabled = Boolean((minSelectable && iso < minSelectable) || (maxSelectable && iso > maxSelectable));
           const cls = ["range-day-btn"];
           if (wd === 0 || wd === 6) cls.push("is-weekend");
+          if (isDisabled) cls.push("is-disabled");
           if (rStart && iso === rStart) cls.push("is-range-start");
           if (rEnd && iso === rEnd) cls.push("is-range-end");
           if (rStart && rEnd && iso > rStart && iso < rEnd) cls.push("is-in-range");
-          html += `<button type="button" class="${cls.join(" ")}" data-iso="${iso}">${d}</button>`;
+          html += `<button type="button" class="${cls.join(" ")}" data-iso="${iso}"${isDisabled ? " disabled" : ""}>${d}</button>`;
         }
         calGrid.innerHTML = html;
       }
@@ -714,7 +718,7 @@
       document.getElementById("scan-cal-next")?.addEventListener("click", () => { calMonth = shiftYM(calMonth, 1); renderRangeCal(); });
       calGrid?.addEventListener("mouseover", (ev) => {
         const btn = ev.target.closest(".range-day-btn");
-        if (btn && pickPhase === "end" && hoverIso !== btn.dataset.iso) {
+        if (btn && !btn.disabled && pickPhase === "end" && hoverIso !== btn.dataset.iso) {
           hoverIso = btn.dataset.iso;
           updateRangeClasses();
         }
@@ -731,7 +735,7 @@
       });
       calGrid?.addEventListener("click", (ev) => {
         const btn = ev.target.closest(".range-day-btn");
-        if (!btn) return;
+        if (!btn || btn.disabled) return;
         const iso = btn.dataset.iso;
         if (pickPhase === "start" || !dateInput.value) {
           dateInput.value = iso;
