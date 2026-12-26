@@ -1,6 +1,6 @@
-"""Comprehensive Playwright smoke check for DashuWeb interactive prototype (13-page architecture).
+"""Comprehensive Playwright smoke check for DashuWeb interactive prototype (14-page architecture).
 
-Run with: .venv/bin/python docs/interactive-prototype/interaction-smoke.py
+Run with: python3 interaction-smoke.py
 Requires the project's installed Playwright package and a Chromium browser.
 """
 from pathlib import Path
