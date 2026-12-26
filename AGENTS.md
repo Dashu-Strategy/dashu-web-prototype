@@ -1,6 +1,6 @@
 # dashu-web-prototype 开发约束
 
-公共治理权威源：[需求授权与最小充分设计](../AshareDashuStrategy/docs/00-governance/change-control.md#requirement-authorization) · 全局状态：[project-status.md](../AshareDashuStrategy/plans/project-status.md)。
+公共治理权威源：[需求授权与最小充分设计](../AshareDashuStrategy/docs/00-governance/change-control.md#requirement-authorization) · 全局状态：[project-status.md](../AshareDashuStrategy/plans/project-status.md) · 项目集全景：[system-panorama.md](../AshareDashuStrategy/docs/00-overview/system-panorama.md)。
 
 - **定位**：DashuWeb 唯一高保真原型权威源（`https://dashu-strategy.github.io/dashu-web-prototype/`）；前端页面、交互或视觉变更必须先在本仓更新并确认 GitHub Pages 上线。
 - **强弱模型分工**：中大型/跨模块变更遵循“强模型规划 → 用户确认 → 弱模型执行”；遇计划外分歧或阻塞立即停下交回强模型。
