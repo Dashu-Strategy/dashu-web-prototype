@@ -154,6 +154,7 @@
       <div class="card-panel-header">
         <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;">
           <h2>账户持仓明细</h2>
+          <span class="badge" id="holdings-filtered-count" style="font-size:11px;">共 6 只</span>
           <label style="font-size:11px;color:var(--muted);display:flex;gap:6px;align-items:center;">
             标的分类:
             <select id="filter-holdings-category" style="font-size:11px;padding:2px 6px;">
@@ -188,7 +189,7 @@
           <tbody id="holdings-tbody"></tbody>
           <tfoot>
             <tr class="summary-row">
-              <td><strong>持仓总计</strong></td>
+              <td><strong>持仓总计（共 <span id="holdings-total-count">6</span> 只）</strong></td>
               <td colspan="5"></td>
               <td><strong>¥538,540.00</strong></td>
               <td><strong>100.00%</strong></td>
